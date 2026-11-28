@@ -11,6 +11,9 @@
 // regarding copyright ownership.
 //
 // -----------------------------------------------------------------------------
+//
+// Modified in the BioDynaMo skunkworks fork by markomanka, 2026
+// (https://github.com/markomanka/biodynamo); see its git history.
 
 #ifndef CYCLING_CELL_H_
 #define CYCLING_CELL_H_
@@ -40,7 +43,7 @@ class CyclingCell : public Cell {  // our object extends the Cell object
       cycle_ = mother->cycle_;
       delta_t_ = mother->delta_t_;
       vmax_ = mother->vmax_;
-      delta_t_ = mother->vinit_;
+      vinit_ = mother->vinit_;
       if (event.GetUid() == CellDivisionEvent::kUid) {
         // the daughter will be able to divide
         can_divide_ = true;
@@ -82,11 +85,11 @@ class CyclingCell : public Cell {  // our object extends the Cell object
   real_t GetDeltaT() const { return delta_t_; }
 
  private:
-  bool can_divide_;                   // can the cell divide?
+  bool can_divide_ = false;           // can the cell divide?
   CellState cycle_ = CellState::kG1;  // what state is the cell in?
-  real_t vmax_;     // maximum volume the cell can reach before dividing
-  real_t vinit_;    // initial volume of the cell
-  real_t delta_t_;  // time spent in a given state
+  real_t vmax_ = 0;     // maximum volume the cell can reach before dividing
+  real_t vinit_ = 0;    // initial volume of the cell
+  real_t delta_t_ = 0;  // time spent in a given state
 };
 
 }  // namespace bdm

@@ -12,6 +12,9 @@
 //
 // -----------------------------------------------------------------------------
 //
+// Modified in the BioDynaMo skunkworks fork by markomanka, 2026
+// (https://github.com/markomanka/biodynamo); see its git history.
+//
 // A simulation of a conceptual model of a cancer tumor growth
 //
 
@@ -59,8 +62,8 @@ class MyCell : public Cell {  // our object extends the Cell object
  private:
   // declare new data member and define their type
   // private data can only be accessed by public function and not directly
-  bool can_divide_;
-  int cell_color_;
+  bool can_divide_ = false;
+  int cell_color_ = 0;
 };
 
 // Define growth behaviour
