@@ -11,6 +11,9 @@
 // regarding copyright ownership.
 //
 // -----------------------------------------------------------------------------
+//
+// Modified in the BioDynaMo skunkworks fork by markomanka, 2026
+// (https://github.com/markomanka/biodynamo); see its git history.
 #ifndef BDM_EX2_H_
 #define BDM_EX2_H_
 
@@ -44,7 +47,7 @@ class MyCell : public Cell {
 
  private:
   /// keep track of the trail of the agent
-  real_t trail_;
+  real_t trail_ = 0;
 };
 
 #ifndef __ROOTCLING__

@@ -5,7 +5,7 @@ the checks behind it, so this page lists what they cover and, more importantly, 
 gap, why it is there and what has to be true before it is closed. Whoever changes a workflow, switches a test
 off or finds something the CI overlooks updates this page in the same pull request.
 
-State: 26 November 2026.
+State: 28 November 2026.
 
 ## What runs
 
@@ -104,6 +104,18 @@ platform under test; it has to move before GitHub retires 22.04 runners in sprin
   not affected, since it passes the environment's Armadillo. Fixed in patch 0066: upstream's installation takes
   Armadillo from the system (`libarmadillo-dev`, added to the Ubuntu package lists and to the Ubuntu CI), and
   configuration stops with a message when the headers are missing.
+
+- **Three demos read data members that were never set**, found on 28 November 2026 by a static check
+  (`cppcheck`, uninitialized members) of the demos, which valgrind does not cover. All three are inherited
+  unchanged from upstream. In `monolayer_growth` a daughter cell copied its mother's initial volume into its
+  time-in-phase counter (`delta_t_ = mother->vinit_` instead of `vinit_ = mother->vinit_`): with the demo's
+  20-unit cells that counter started near 4189 time units, so every daughter left G1 at its first step, and
+  its own `vinit_` stayed unset. In `regulatory_networks` the cell made with the default constructor added to
+  an unset `trail_`, which the demo exports to ParaView. In `tumor_concept` the cells around the tumour
+  never set `can_divide_`; they have no growth behaviour, so it was not read. Fixed in patch 0067 with the
+  copy corrected and default values for those members. `monolayer_growth` results change on purpose;
+  `v1.07` reproduces the old ones. The demo checks did not notice, because they look only for "Simulation
+  completed successfully!".
 
 ## Reading a failed check
 
