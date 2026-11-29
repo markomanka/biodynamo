@@ -11,6 +11,9 @@
 // regarding copyright ownership.
 //
 // -----------------------------------------------------------------------------
+//
+// Modified in the BioDynaMo skunkworks fork by markomanka, 2026
+// (https://github.com/markomanka/biodynamo); see its git history.
 
 #include <algorithm>
 #include <mutex>
@@ -395,6 +398,22 @@ void DiffusionGrid::ChangeConcentrationBy(size_t idx, real_t amount,
 
   // Enforce upper and lower bounds.
   c1_[idx] = std::clamp(c1_[idx], lower_threshold_, upper_threshold_);
+}
+
+void DiffusionGrid::SetConcentration(const Real3& position, real_t value) {
+  SetConcentration(GetBoxIndex(position), value);
+}
+
+void DiffusionGrid::SetConcentration(size_t idx, real_t value) {
+  if (idx >= total_num_boxes_) {
+    Log::Error("DiffusionGrid::SetConcentration",
+               "You tried to set the concentration outside the bounds of "
+               "the diffusion grid! The change was ignored.");
+    return;
+  }
+  assert(idx < locks_.size());
+  std::lock_guard<Spinlock> guard(locks_[idx]);
+  c1_[idx] = std::clamp(value, lower_threshold_, upper_threshold_);
 }
 
 /// Get the concentration at specified position

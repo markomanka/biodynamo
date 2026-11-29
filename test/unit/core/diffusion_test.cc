@@ -11,6 +11,9 @@
 // regarding copyright ownership.
 //
 // -----------------------------------------------------------------------------
+//
+// Modified in the BioDynaMo skunkworks fork by markomanka, 2026
+// (https://github.com/markomanka/biodynamo); see its git history.
 
 #include <fstream>
 
@@ -478,6 +481,43 @@ TEST(DiffusionTest, ChangeConcentrationByAdditive) {
 
   EXPECT_REAL_EQ(expected_upper, dgrid->GetValue(pos_upper));
   EXPECT_REAL_EQ(expected_lower, dgrid->GetValue(pos_lower));
+
+  delete dgrid;
+}
+
+TEST(DiffusionTest, SetConcentration) {
+  auto set_param = [](auto* param) {
+    param->bound_space = Param::BoundSpaceMode::kClosed;
+    param->min_bound = -100;
+    param->max_bound = 100;
+  };
+  Simulation simulation(TEST_NAME, set_param);
+  simulation.GetEnvironment()->Update();
+  DiffusionGrid* dgrid = new EulerGrid(0, "Kalium", 0.4, 0, 50);
+  dgrid->Initialize();
+  dgrid->SetUpperThreshold(3);
+  dgrid->SetLowerThreshold(-2);
+
+  Real3 pos({{0, 0, 0}});
+  dgrid->ChangeConcentrationBy(pos, 1.0);
+  dgrid->SetConcentration(pos, 2.5);
+  EXPECT_REAL_EQ(2.5, dgrid->GetValue(pos));
+
+  // Values outside the thresholds are clamped, as in ChangeConcentrationBy.
+  dgrid->SetConcentration(pos, 10);
+  EXPECT_REAL_EQ(3, dgrid->GetValue(pos));
+  dgrid->SetConcentration(pos, -10);
+  EXPECT_REAL_EQ(-2, dgrid->GetValue(pos));
+
+  // By index; neighbouring voxels are untouched.
+  size_t idx = dgrid->GetBoxIndex(pos);
+  dgrid->SetConcentration(idx, 1.5);
+  EXPECT_REAL_EQ(1.5, dgrid->GetConcentration(idx));
+  EXPECT_REAL_EQ(0, dgrid->GetConcentration(idx + 1));
+
+  // An index outside the grid is reported and ignored.
+  dgrid->SetConcentration(dgrid->GetNumBoxes(), 1.0);
+  EXPECT_REAL_EQ(1.5, dgrid->GetConcentration(idx));
 
   delete dgrid;
 }
