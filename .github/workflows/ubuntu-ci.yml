@@ -118,6 +118,10 @@ jobs:
           -Dlibgit2=ON \
           -DCMAKE_BUILD_TYPE=Release \
           -B build
+        if ! grep -q '^Boost_DIR:PATH=/' build/CMakeCache.txt; then
+          echo "::error::CMake did not find Boost's own CMake files"
+          exit 1
+        fi
         cmake --build build --parallel --config Release
 
     - name: Unit tests BioDynaMo

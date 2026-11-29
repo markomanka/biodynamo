@@ -17,7 +17,7 @@
 
 cmake_minimum_required(VERSION 3.19.3 FATAL_ERROR)
 
-set(policy_new CMP0072 CMP0077)
+set(policy_new CMP0072 CMP0077 CMP0167)
 foreach(policy ${policy_new})
   if(POLICY ${policy})
     cmake_policy(SET ${policy} NEW)

@@ -85,6 +85,10 @@ jobs:
           -Dparaview=ON \
           -Dbenchmark=ON
         grep -q '^BDM_SYSTEM_DEPENDENCIES:BOOL=ON' build/CMakeCache.txt
+        if ! grep -q '^Boost_DIR:PATH=/' build/CMakeCache.txt; then
+          echo "::error::CMake did not find Boost's own CMake files"
+          exit 1
+        fi
         for d in root paraview qt; do
           if [ -d "build/third_party/$d" ]; then
             echo "::error::$d was downloaded although it should come from conda-forge"
@@ -136,6 +140,10 @@ jobs:
       run: |
         . build/bin/thisbdm.sh
         cmake -G Ninja -S demo/cell_division -B out-of-tree -DCMAKE_BUILD_TYPE=Release
+        if ! grep -q '^Boost_DIR:PATH=/' out-of-tree/CMakeCache.txt; then
+          echo "::error::the project did not find Boost's own CMake files"
+          exit 1
+        fi
         cmake --build out-of-tree
         std=$(root-config --cflags | grep -oE -- '-std=(c|gnu)\+\+[0-9]+' | grep -oE '[0-9]+$')
         if ! grep -qE -- "-std=(c|gnu)\+\+${std}( |$)" out-of-tree/build.ninja; then
