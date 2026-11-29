@@ -5,7 +5,7 @@ the checks behind it, so this page lists what they cover and, more importantly, 
 gap, why it is there and what has to be true before it is closed. Whoever changes a workflow, switches a test
 off or finds something the CI overlooks updates this page in the same pull request.
 
-State: 28 November 2026.
+State: 29 November 2026.
 
 ## What runs
 
@@ -15,6 +15,11 @@ State: 28 November 2026.
 | Ubuntu CI | Pull requests to `master`; pushes to `master` | Ubuntu 24.04, 26.04 | Upstream's installation, with the bundled ROOT and ParaView: build with ParaView, benchmarks and libgit2; the whole unit test suite |
 | Ubuntu System CI | Pull requests to `master` | Ubuntu 24.04, 26.04 | Upstream's installation again: a project made with `biodynamo new`; the unit tests under valgrind (24.04 only); every demo; the system tests in `test/system`; the notebooks (24.04 only) |
 | repository-check | Pull requests to `master`; pushes to `master` | Ubuntu 22.04 | clang-format 14 and the copyright headers. It stays on 22.04, whose default clang-format is version 14; on 24.04 the default is newer and formats differently. Before 22.04's runners are retired, it must install clang-format 14 explicitly or the code be reformatted |
+
+Boost is found through its own CMake files (policy CMP0167, set since 29 November 2026; CMake 3.30 deprecated
+its `FindBoost` module). Without Boost, configuration only warns and leaves out `RegulatoryNetwork` and its
+tests, so the Conda CI (BioDynaMo and the project outside the tree) and the Ubuntu CI fail when CMake did not find
+Boost.
 
 A pull request is checked once: pushes to other branches start nothing, because the pull request runs the same
 checks on the same commit.
