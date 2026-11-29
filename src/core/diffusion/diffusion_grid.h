@@ -11,6 +11,9 @@
 // regarding copyright ownership.
 //
 // -----------------------------------------------------------------------------
+//
+// Modified in the BioDynaMo skunkworks fork by markomanka, 2026
+// (https://github.com/markomanka/biodynamo); see its git history.
 
 #ifndef CORE_DIFFUSION_DIFFUSION_GRID_H_
 #define CORE_DIFFUSION_DIFFUSION_GRID_H_
@@ -162,6 +165,16 @@ class DiffusionGrid : public ScalarField {
   void ChangeConcentrationBy(size_t idx, real_t amount,
                              InteractionMode mode = InteractionMode::kAdditive,
                              bool scale_with_resolution = false);
+
+  /// Set the concentration at a specified position to `value`, clamped to the
+  /// lower and upper thresholds. Use it to hold a voxel at a fixed value, for
+  /// example from an operation scheduled after the diffusion step. Unlike
+  /// reading the value and calling ChangeConcentrationBy() with the
+  /// difference, it reads and writes the voxel under one lock.
+  void SetConcentration(const Real3& position, real_t value);
+  /// @brief See SetConcentration(const Real3&, real_t). An index outside the
+  /// grid is reported and ignored, as in ChangeConcentrationBy().
+  void SetConcentration(size_t idx, real_t value);
 
   /// @brief  Get the value of the scalar field at specified position
   /// @param position 3D position of
