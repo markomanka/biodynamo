@@ -181,6 +181,18 @@ planned.
   old behaviour kept behind a flag, makes models comparable across suites.
 - **Visualization:** VTKHDF output and Catalyst 2 are open to every suite, not only BioDynaMo.
 
+## Requests from models built on this fork
+
+- **A diffusion grid that fits the domain** (26 November 2026, from a model of arterial walls). The grid
+  always covers the whole simulation space, a cube, because `min_bound` and `max_bound` are one value for all
+  three axes, and periodic boundaries apply to that cube only. A segment of a mouse artery (a 3 mm cube at
+  20 µm, about 3.4 million voxels) fits; a segment of a human carotid artery at the same resolution would need
+  billions of voxels, nearly all far from the vessel wall. Two ways are open: bounds per axis, or a grid
+  confined to a region, such as a narrow band around the wall. Not scheduled; it touches the grid, its
+  boundary conditions and the environment, and fits best after step 3, when the field tables describe the
+  grid's data. The same model asked for a way to hold a voxel at a fixed value: `DiffusionGrid::SetConcentration`
+  (patch 0068).
+
 ## Status
 
 | Branch | Content | State |
