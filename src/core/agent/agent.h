@@ -11,6 +11,9 @@
 // regarding copyright ownership.
 //
 // -----------------------------------------------------------------------------
+//
+// Modified in the BioDynaMo skunkworks fork by markomanka, 2026
+// (https://github.com/markomanka/biodynamo); see its git history.
 
 #ifndef CORE_AGENT_AGENT_H_
 #define CORE_AGENT_AGENT_H_
@@ -33,6 +36,7 @@
 #include "core/container/math_array.h"
 #include "core/interaction_force.h"
 #include "core/shape.h"
+#include "core/util/abmio_friend.h"
 #include "core/util/macros.h"
 #include "core/util/root.h"
 #include "core/util/spinlock.h"
@@ -69,6 +73,7 @@ namespace bdm {
   /** Cast `this` to the base class pointer (one level up) */                \
   const Base* UpCast() const { return static_cast<const Base*>(this); }      \
                                                                              \
+  BDM_ABMIO_FRIEND;                                                          \
   BDM_CLASS_DEF_OVERRIDE(class_name, class_version_id)
 
 // -----------------------------------------------------------------------------
@@ -315,6 +320,7 @@ class Agent {
   /// and `NewAgentEvent::new_behaviors` to their correct value.
   void UpdateBehaviors(const NewAgentEvent& event);
 
+  BDM_ABMIO_FRIEND;
   BDM_CLASS_DEF(Agent, 1)
 };
 
