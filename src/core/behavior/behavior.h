@@ -11,6 +11,9 @@
 // regarding copyright ownership.
 //
 // -----------------------------------------------------------------------------
+//
+// Modified in the BioDynaMo skunkworks fork by markomanka, 2026
+// (https://github.com/markomanka/biodynamo); see its git history.
 
 #ifndef CORE_BEHAVIOR_BEHAVIOR_H_
 #define CORE_BEHAVIOR_BEHAVIOR_H_
@@ -18,6 +21,7 @@
 #include <limits>
 #include "core/agent/agent.h"
 #include "core/agent/new_agent_event.h"
+#include "core/util/abmio_friend.h"
 #include "core/util/type.h"
 
 namespace bdm {
@@ -123,6 +127,7 @@ class Behavior {
  private:
   NewAgentEventUid copy_mask_ = 0;
   NewAgentEventUid remove_mask_ = 0;
+  BDM_ABMIO_FRIEND;
   BDM_CLASS_DEF(Behavior, 2);
 };
 
@@ -136,6 +141,7 @@ class Behavior {
   Behavior* NewCopy() const override { return new class_name(*this); }       \
                                                                              \
  private:                                                                    \
+  BDM_ABMIO_FRIEND;                                                          \
   BDM_CLASS_DEF_OVERRIDE(class_name, class_version_id);                      \
                                                                              \
  public:
