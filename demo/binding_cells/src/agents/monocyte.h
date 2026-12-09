@@ -11,6 +11,9 @@
 // regarding copyright ownership.
 //
 // -----------------------------------------------------------------------------
+//
+// Modified in the BioDynaMo skunkworks fork by markomanka, 2026
+// (https://github.com/markomanka/biodynamo); see its git history.
 
 #ifndef MONOCYTE_H_
 #define MONOCYTE_H_
@@ -53,7 +56,7 @@ class Monocyte : public Cell {
   void Inhibit() { inhibited_ = true; }
 
   bool IsOccupied() const {
-    return connected_cells_.size() == max_connections_;
+    return connected_cells_.size() >= max_connections_;
   }
 
  private:
