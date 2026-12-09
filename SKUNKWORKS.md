@@ -26,11 +26,37 @@ open in-situ interfaces, so that ParaView can be replaced if a competitive inter
 | --- | --- | --- | --- |
 | 1 · Community dependencies | `BDM_SYSTEM_DEPENDENCIES` option; `environment.yml`; ParaView adaptor ported to ParaView 6.2 and VTK 9.7; Conda CI on Linux and macOS; [INSTALL.md](INSTALL.md) | No Python 3.9, Qt 5 or CERN downloads. ROOT stays only as a bridge until step 3 | Done (pull request #8) |
 | 2 · ROOT-free features | Plotting and statistics (`TimeSeries`, `LineGraph`) export their data, with plots from Vega-Lite specifications in notebooks or matplotlib; notebooks on the `xeus-cpp` kernel; user-defined distributions without `TF1`/`TF2`/`TF3`; the ROOT geometry viewer removed; the remaining `TMath`, `TEnv` and `TSystem`; demos | No user-facing feature needs ROOT | Planned |
-| 3 · I/O and reflection | `abm-gen` (Python with Clang's parser, `libclang`, replacing `rootcling`) and `abm-io`: HDF5 checkpoints, JSON parameters, MPI exchange, a type registry, and field tables replacing Cling's run-time code generation; then plugin loading through `dlopen`; then `rootcling` and ROOT leave the build; `abm-io` is released and gets a PhysiCell adapter | ROOT gone completely | Planned |
+| 3 · I/O and reflection | `abm-gen` (Python with Clang's parser, `libclang`, replacing `rootcling`) and `abm-io`: HDF5 checkpoints, JSON parameters, MPI exchange, a type registry, and field tables replacing Cling's run-time code generation; then plugin loading through `dlopen`; then `rootcling` and ROOT leave the build; `abm-io` is released and gets a PhysiCell adapter | ROOT gone completely | Started (patch 0070); order below |
 | 4 · Visualization independence | `abm-io` writes VTKHDF (HDF5-based VTK files, read by ParaView and PyVista) from the field tables, without linking VTK; Catalyst 2 for in-situ use; evaluation of alternatives to ParaView | ParaView optional and replaceable | Planned |
 
 Physics fixes for agents accumulating at borders run in parallel (see below). `abm-io`'s
 `docs/ROADMAP.md` maps these steps onto its milestones, gates and issues.
+
+### Step 3: the order
+
+abm-io comes in beside ROOT, behind an option, and replaces each part of ROOT only once the results agree.
+Each item is a patch here or a release there; abm-io's state is in its
+[`docs/VERSIONS.md`](https://github.com/markomanka/abm-io/blob/main/docs/VERSIONS.md).
+
+1. **Access to private members.** Agents and behaviours befriend `abmio::TypeTraits` through
+   `BDM_AGENT_HEADER` and `BDM_BEHAVIOR_HEADER` (patch 0070). No behaviour changes, and nothing depends on
+   abm-io yet.
+2. **An installable abm-io** (in abm-io): install rules and a CMake package, brought forward from its 0.7, so
+   that BioDynaMo finds it with `find_package`. The CI builds a pinned abm-io release in a step of its own, so
+   that nothing is downloaded during BioDynaMo's build.
+3. **`abm-gen` in the build**, behind an option (`-Dabmio=ON`, off by default): the generated descriptions
+   compile against a built BioDynaMo, its demos included (abm-io issue #19). abm-io's CI moves its pin of
+   this fork from `73d53c6` to the commit that brings this in.
+4. **Checkpoints through abm-io, beside ROOT's backup.** Accepted when a run interrupted and resumed ends
+   exactly like an uninterrupted one, on the demos. This also covers what ROOT's backup misses:
+   `RegulatoryNetwork`'s species and solver choice are not in its dictionary, so a restored network loses its
+   ODE state. Only then does abm-io become the default.
+5. **The rest, as abm-io delivers it:** exchange between processes (abm-io 0.4), VTKHDF output (0.5, step 4),
+   JSON parameters, plugin loading; then `rootcling` and ROOT leave the build.
+
+Until abm-io 1.0 its file format may change; a newer reader refuses an older file and says so. Checkpoints
+written through abm-io are therefore for resuming a run with the same versions, not for archiving across
+releases, and release notes must say so.
 
 ### Step 1 in practice
 
