@@ -11,6 +11,9 @@
 // regarding copyright ownership.
 //
 // -----------------------------------------------------------------------------
+//
+// Modified in the BioDynaMo skunkworks fork by markomanka, 2026
+// (https://github.com/markomanka/biodynamo); see its git history.
 #ifndef CONNECT_WITHIN_RADIUS_MODULE_H_
 #define CONNECT_WITHIN_RADIUS_MODULE_H_
 
@@ -19,6 +22,9 @@
 #include "biology_modules/constant_displacement_module.h"
 #include "core/behavior/behavior.h"
 #include "core/environment/uniform_grid_environment.h"
+#include "core/util/spinlock.h"
+
+#include <mutex>
 
 namespace bdm {
 
@@ -75,13 +81,26 @@ struct ConnectWithinRadius : public Behavior {
       ctxt->ForEachNeighbor(find_closest_cell, *this_cell, squared_radius_);
 
       // If we found an available monocyte then we connect this cell and the
-      // monocyte with each other, forming an immune synapse
+      // monocyte with each other, forming an immune synapse. Several T-Cells
+      // run this behaviour at the same time and may pick the same monocyte, so
+      // its free places are checked again and taken under the monocyte's lock.
       if (cell_to_connect_to != nullptr) {
-        this_cell->ConnectTo(cell_to_connect_to);
-        AgentPointer<TCell> soptr(this_cell->GetUid());
-        cell_to_connect_to->ConnectTo(soptr);
-        // A T-Cell is considered not activated when it formed an immune synapse
-        this_cell->Deactivate();
+        bool connected = false;
+        {
+          std::lock_guard<Spinlock> guard(*cell_to_connect_to->GetLock());
+          if (!cell_to_connect_to->IsOccupied() &&
+              !cell_to_connect_to->IsInhibited()) {
+            AgentPointer<TCell> soptr(this_cell->GetUid());
+            cell_to_connect_to->ConnectTo(soptr);
+            connected = true;
+          }
+        }
+        if (connected) {
+          this_cell->ConnectTo(cell_to_connect_to);
+          // A T-Cell is considered not activated when it formed an immune
+          // synapse
+          this_cell->Deactivate();
+        }
       }
     }
   }
