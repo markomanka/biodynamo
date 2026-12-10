@@ -125,6 +125,15 @@ platform under test; it has to move before GitHub retires 22.04 runners in sprin
   `v1.07` reproduces the old ones. The demo checks did not notice, because they look only for "Simulation
   completed successfully!".
 
+- **`binding_cells` crashed in the Ubuntu 24.04 System CI** on 9 December 2026 (job 148092739658, on the pull
+  request of patch 0071, which changes no code). The backtrace stops in
+  `std::vector<AgentPointer<TCell>>::_M_realloc_insert`, called from `ConnectWithinRadius::Run` in an OpenMP
+  worker. T-cells run that behaviour in parallel and connect to a monocyte with `Monocyte::ConnectTo`, a
+  `push_back` that nothing locked: two T-cells choosing the same monocyte at once could grow its vector together,
+  and one wrote into memory the other had freed. Inherited unchanged from upstream, and intermittent; the same
+  demo passed the day before. Fixed in patch 0072: the monocyte's free places are checked again, and taken,
+  under its own lock. A monocyte can no longer take more T-cells than its maximum, which the race allowed.
+
 ## Reading a failed check
 
 - A macOS job that is cancelled with "The job was not acquired by Runner of type hosted" never started: GitHub
