@@ -31,6 +31,10 @@
 > It aims to free BioDynaMo of ROOT entirely, to move its I/O into a library that other agent-based
 > simulation suites such as PhysiCell can share, and to make it easy to install from community-maintained
 > packages (conda-forge, Spack), while keeping its performance and scalability.
+> **Status, December 2026:** the fork no longer needs Python 3.9 or BioDynaMo's ROOT bundles; ROOT, like
+> every other dependency, comes from conda-forge. ROOT itself is still required, for checkpoints, parameters,
+> reflection, plugin loading and notebooks. Removing it is step 3 of the plan, started in December 2026 on
+> `master`; until then ROOT is a transitional dependency, not a removed one.
 > It is not affiliated with or endorsed by the BioDynaMo team. For the official project, releases
 > and support, see [BioDynaMo/biodynamo](https://github.com/BioDynaMo/biodynamo).
 > Goals, plan and status: [SKUNKWORKS.md](SKUNKWORKS.md). Installing this fork: [INSTALL.md](INSTALL.md);

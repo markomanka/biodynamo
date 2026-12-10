@@ -4,6 +4,13 @@ This repository is an independent, experimental fork of [BioDynaMo](https://gith
 Anything here may change or be dropped, and nothing here is an official BioDynaMo release. The fork is not
 affiliated with or endorsed by the BioDynaMo team.
 
+**Status, December 2026.** "ROOT-free" is the goal, not the present state. The fork no longer needs Python 3.9
+or BioDynaMo's ROOT bundles: ROOT, like every other dependency, comes from conda-forge (step 1), and the ParaView
+export no longer uses ROOT's interpreter (pull request #35). ROOT itself is still required, for checkpoints,
+parameters, reflection, plugin loading (the ParaView adaptor apart) and notebooks; on macOS the notebooks still
+need a 14 SDK. Removing it is step 3, started in December 2026 on `master` (patch 0070). Until then ROOT is a
+transitional dependency, not a removed one.
+
 ## Goals
 
 1. **BioDynaMo without ROOT.** No feature may depend on ROOT: not checkpoints, parameters, the exchange of
