@@ -219,6 +219,26 @@ planned.
   grid's data. The same model asked for a way to hold a voxel at a fixed value: `DiffusionGrid::SetConcentration`
   (patch 0068).
 
+## Versions
+
+**2.0 is the anchor.** This fork reaches version 2.0 when two things are true: abm-io is integrated, with ROOT
+gone from the build (step 3), ideally on abm-io 1.0; and BioDynaMo is distributed through the
+[Open Build Service](https://build.opensuse.org) as a maintained package for the main Linux distributions,
+beside conda-forge and Spack. Numbers before 2.0 carry no promise beyond the order in which work landed.
+
+**Lines.** `release/1.07` is the line presented to the consortium: v1.07 with bug fixes only, no new features.
+`master` carries the work towards 2.0. A bug fix lands on `master` first and is then proposed to the release
+branch as a patch of its own.
+
+**Citing an exact version.** Every build reports the last tag, the commits since it and the commit, for example
+`v1.07.8-83f99d7c` (`biodynamo --version`, or `BDM_RELEASE` in code), as upstream's README asks for in a methods
+section. The commit identifies the snapshot exactly.
+
+**Tags keep two numbers** (`v1.07`, `v2.0`). The version script (`util/version/generate_version_files.py`) takes
+the third number from the commit count, so a three-part tag such as `v1.07.1` would leave the full string
+intact but report 1.07.0 as the numeric version (`BDM_VERSION_CODE`) and the short version, losing both the
+release number and the count. Three-part tags need that script changed first, on every line that uses them.
+
 ## Status
 
 | Branch | Content | State |
