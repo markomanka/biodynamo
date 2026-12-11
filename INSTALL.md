@@ -94,13 +94,14 @@ To update the environment after `environment.yml` changes: `conda env update -f 
 
   In-situ visualization is not supported on macOS, as in upstream.
 
-- **Linux, ParaView with Abseil 20260817 (November 2026):** conda-forge's current ParaView 6.2.0 build needs
-  VTK 9.7.1, which requires gl2ps 1.4.3, while ROOT still requires gl2ps 1.4.2. With ROOT in the environment,
-  solvers therefore fall back to ParaView builds 0 and 1, which use symbols of Abseil 20260526 without requiring
-  that version: with Abseil 20260817 they fail with "undefined symbol: _ZN4absl..." as soon as ParaView's
-  server-manager library is used. `environment.yml` pins `libabseil=20260526` until conda-forge rebuilds ROOT
-  for gl2ps 1.4.3 ([root-feedstock#397](https://github.com/conda-forge/root-feedstock/issues/397)) or corrects
-  the old ParaView builds ([paraview-feedstock#348](https://github.com/conda-forge/paraview-feedstock/issues/348)).
+- **Linux, ParaView with Abseil 20260817 (November 2026), resolved:** with ROOT in the environment, solvers
+  fell back to ParaView 6.2.0 builds 0 and 1, which used symbols of Abseil 20260526 without requiring that
+  version, and failed with "undefined symbol: _ZN4absl..." next to Abseil 20260817; `environment.yml` pinned
+  `libabseil=20260526`. By 11 December 2026 both causes were gone: those builds now require Abseil 20260526
+  ([paraview-feedstock#348](https://github.com/conda-forge/paraview-feedstock/issues/348), through
+  conda-forge-repodata-patches-feedstock#1341), and ROOT 6.40.04 build 2 requires gl2ps 1.4.3
+  ([root-feedstock#397](https://github.com/conda-forge/root-feedstock/issues/397)). The pin was removed; the
+  environment now resolves to ParaView 6.2.1, VTK 9.7.2 and Abseil 20260817 on linux-64 and osx-arm64.
 
 ## Spack
 
