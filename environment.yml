@@ -34,10 +34,6 @@ dependencies:
   # The CPU build of Viskores, which VTK uses: on machines with an NVIDIA driver, conda
   # would pick a CUDA build, whose CMake package then requires nvcc.
   - viskores=*=cpu_*
-  # Abseil 20260526: with ROOT here, ParaView 6.2.0 can only be an old build, whose
-  # VTK accepts ROOT's gl2ps; those builds use Abseil 20260526 without requiring it.
-  # Remove once conda-forge/root-feedstock#397 or paraview-feedstock#348 is fixed.
-  - libabseil=20260526
   # Development files that ParaView's and VTK's CMake packages look for but
   # that conda-forge does not install with them.
   - tbb-devel
