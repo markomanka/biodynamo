@@ -48,18 +48,31 @@ Each item is a patch here or a release there; abm-io's state is in its
 1. **Access to private members.** Agents and behaviours befriend `abmio::TypeTraits` through
    `BDM_AGENT_HEADER` and `BDM_BEHAVIOR_HEADER` (patch 0070). No behaviour changes, and nothing depends on
    abm-io yet.
-2. **An installable abm-io** (in abm-io): install rules and a CMake package, brought forward from its 0.7, so
-   that BioDynaMo finds it with `find_package`. The CI builds a pinned abm-io release in a step of its own, so
-   that nothing is downloaded during BioDynaMo's build.
+2. **An installable abm-io** (in abm-io): install rules and a CMake package, brought forward from its 0.7.0, so
+   that BioDynaMo finds it with `find_package(abmio)`. Until abm-io is packaged for conda-forge and Spack
+   (0.7.0), the CI builds abm-io at a pinned commit in a step of its own and installs it into a prefix, so that
+   nothing is downloaded during BioDynaMo's build; afterwards only where the package comes from changes. The
+   fork never takes abm-io's sources into its own build (`add_subdirectory`, FetchContent): it sees only the
+   installed interface, the public headers and the exported targets, and so cannot come to depend on abm-io's
+   options, warning flags or internal targets.
 3. **`abm-gen` in the build**, behind an option (`-Dabmio=ON`, off by default): the generated descriptions
-   compile against a built BioDynaMo, its demos included (abm-io issue #19). abm-io's CI moves its pin of
-   this fork from `73d53c6` to the commit that brings this in.
-4. **Checkpoints through abm-io, beside ROOT's backup.** Accepted when a run interrupted and resumed ends
-   exactly like an uninterrupted one, on the demos. This also covers what ROOT's backup misses:
+   compile against a built BioDynaMo, its demos included (abm-io issue #19). The declarations of BioDynaMo's
+   own types and the build step that runs `abm-gen` are abm-io's; the fork calls that step from
+   `bdm_add_executable` when the option is on. abm-io's CI moves its pin of this fork from `73d53c6` to the
+   commit that brings this in.
+4. **Checkpoints through abm-io, beside ROOT's backup.** The runtime glue (saving the agents, rebuilding them
+   on restore, resolving identifiers, finding diffusion grids again, the scheduler's hook) and the restore test
+   of `cell_division` are written here, in the fork. Accepted when a run interrupted and resumed ends exactly
+   like an uninterrupted one, on the demos. This also covers what ROOT's backup misses:
    `RegulatoryNetwork`'s species and solver choice are not in its dictionary, so a restored network loses its
    ODE state. Only then does abm-io become the default.
 5. **The rest, as abm-io delivers it:** exchange between processes (abm-io 0.4), VTKHDF output (0.5, step 4),
    JSON parameters, plugin loading; then `rootcling` and ROOT leave the build.
+
+How items 2 to 4 divide between the two repositories was decided on 12 December 2026 (abm-io's
+[`docs/RATIONALE.md`](https://github.com/markomanka/abm-io/blob/main/docs/RATIONALE.md), decision 15): the
+interface between abm-io's half and the fork's is shared, and a change to it is made by a pair of pull
+requests, one per repository.
 
 Until abm-io 1.0 its file format may change; a newer reader refuses an older file and says so. Checkpoints
 written through abm-io are therefore for resuming a run with the same versions, not for archiving across
