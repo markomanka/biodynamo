@@ -11,7 +11,7 @@ State: 11 December 2026.
 
 | Workflow | Runs for | Machines | What it checks |
 | --- | --- | --- | --- |
-| Conda CI | Pull requests to `master` and `release/**`; pushes to them; by hand; daily on macOS 26 | Ubuntu 24.04, macOS 15 (Apple Silicon); macOS 26 daily on `master`, or by hand | The recommended installation: every dependency from conda-forge, nothing downloaded during the build. The whole unit test suite; a project built outside the source tree; an installed copy, its unit tests, and `cell_division` run from it with and without the ParaView export. On macOS every step runs with the runner's active SDK, and the ParaView tests and that export run once more from the installation, last |
+| Conda CI | Pull requests to `master` and `release/**`; pushes to them; by hand; daily on macOS 26 | Ubuntu 24.04, macOS 15 (Apple Silicon); macOS 26 daily on `master` and on each release branch, or by hand | The recommended installation: every dependency from conda-forge, nothing downloaded during the build. The whole unit test suite; a project built outside the source tree; an installed copy, its unit tests, and `cell_division` run from it with and without the ParaView export. On macOS every step runs with the runner's active SDK, and the ParaView tests and that export run once more from the installation, last |
 | Ubuntu CI | Pull requests to `master` and `release/**`; pushes to them | Ubuntu 24.04, 26.04 | Upstream's installation, with the bundled ROOT and ParaView: build with ParaView, benchmarks and libgit2; the whole unit test suite |
 | Ubuntu System CI | Pull requests to `master` and `release/**` | Ubuntu 24.04, 26.04 | Upstream's installation again: a project made with `biodynamo new`; the unit tests under valgrind (24.04 only); every demo; the system tests in `test/system`; the notebooks (24.04 only) |
 | repository-check | Pull requests to `master` and `release/**`; pushes to them | Ubuntu 22.04 | clang-format 14 and the copyright headers. It stays on 22.04, whose default clang-format is version 14; on 24.04 the default is newer and formats differently. Before 22.04's runners are retired, it must install clang-format 14 explicitly or the code be reformatted |
@@ -21,9 +21,9 @@ its `FindBoost` module). Without Boost, configuration only warns and leaves out 
 tests, so the Conda CI (BioDynaMo and the project outside the tree) and the Ubuntu CI fail when CMake did not find
 Boost.
 
-A release branch, such as `release/1.07`, gets the same checks as `master`, except the daily macOS 26 run,
-which stays on `master` since GitHub starts scheduled runs on the default branch only; on a release branch,
-macOS 26 is started by hand ("Platforms" below).
+A release branch, such as `release/1.07`, gets the same checks as `master`. GitHub starts scheduled runs on
+the default branch only, so the daily run on `master` starts the macOS 26 run on each release branch ("Platforms"
+below).
 
 A pull request is checked once: pushes to other branches start nothing, because the pull request runs the same
 checks on the same commit.
@@ -60,9 +60,10 @@ change to it is made in both repositories, by a pair of pull requests.
 
 - **Ubuntu: the two newest LTS releases GitHub hosts**, today 24.04 and 26.04, on every pull request.
 - **macOS 15 on every pull request**, through conda-forge.
-- **macOS 26 every day**, at 03:17 UTC on the default branch, and by hand on any branch (Conda CI, "Run
-  workflow", with `newest_macos` ticked), through conda-forge. It reports and does not block merges, because
-  macOS runners are often short.
+- **macOS 26 every day**, at 03:17 UTC on the default branch and, started from that run, on the latest
+  commit of each `release/**` branch; and by hand on any branch (Conda CI, "Run workflow", with
+  `newest_macos` ticked), through conda-forge. It reports and does not block merges, because macOS runners
+  are often short.
 - **A release, or a recommendation of a commit, needs a passing macOS 26 run on that exact commit**, linked
   where the release or recommendation is stated. A run that never got a machine (cancelled with runner
   `none`, or queued with no jobs) is a missing check, not a pass; so is a pass on another commit.
@@ -74,9 +75,12 @@ showed then: the scheduled runs of 23 and 30 November 2026 passed, as did one st
 GitHub created the scheduled runs about ten hours late, between 14:01 and 14:54 UTC; the run of 7 December
 (47844811449) stayed queued four days with no jobs at all and was cancelled on 11 December; `release/1.07`,
 created on 8 December, had had no scheduled run. GitHub-hosted runners have no queue priority. A daily run
-at an off-peak minute leaves at most a day without a result when one run is lost. Should hosted capacity stay
-short, a paid larger macOS runner or a Mac someone provides would take the scheduled and by-hand runs, never
-pull requests.
+at an off-peak minute leaves at most a day without a result when one run is lost. Since patch 0076, a job of
+the scheduled run starts the run on the release branches. It is the only job in the Conda CI whose token may
+start workflows (`actions: write`); it runs on the schedule only, never for a pull request, and uses no
+third-party action. If the scheduled run is itself lost, as on 7 December, the release branches get no run
+that day either. Should hosted capacity stay short, a paid larger macOS runner or a Mac someone provides would
+take the scheduled and by-hand runs, never pull requests.
 
 Here the code-style job still runs on Ubuntu 22.04, for its clang-format 14, which is a tool and not a
 platform under test; it has to move before GitHub retires 22.04 runners in spring 2027.
