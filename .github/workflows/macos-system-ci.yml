@@ -26,17 +26,12 @@ jobs:
     runs-on: ${{ matrix.os }}
 
     steps:
-    - name: Set GHA_BRANCH_NAME
+    - name: Set the commit under test
       run: |
-        if [ "${{ github.event_name }}" = "push" ]; then
-          echo "GHA_BRANCH_NAME=${GITHUB_REF##*/}" >> $GITHUB_ENV
-        fi
-        if [ "${{ github.event_name }}" = "pull_request" ]; then
-          echo "GHA_BRANCH_NAME=${{ github.head_ref }}" >> $GITHUB_ENV
-        fi
-        if [ "${{ github.event_name }}" = "schedule" ]; then
-          echo "GHA_BRANCH_NAME=${GITHUB_REF#refs/heads/}" >> $GITHUB_ENV
-        fi
+        # The installer and the sources come from the commit under test, never
+        # from a branch name: a branch can move, or be deleted at merge before
+        # a rerun starts (run 48242494640, attempt 3).
+        echo "GHA_COMMIT=${{ github.event.pull_request.head.sha || github.sha }}" >> $GITHUB_ENV
 
         echo "GHA_REPOSITORY=${{ github.event.pull_request.head.repo.full_name || github.repository }}" >> $GITHUB_ENV
 
@@ -47,7 +42,8 @@ jobs:
         # GHA macOS: unpin CMake to fix Homebrew conflict (actions/runner-images#12912)
         brew uninstall --force cmake || true
         brew untap local/pinned || true
-        curl https://raw.githubusercontent.com/${GHA_REPOSITORY}/${GHA_BRANCH_NAME}/util/install | bash
+        curl -fsSL -o "$RUNNER_TEMP/bdm-install" "https://raw.githubusercontent.com/${GHA_REPOSITORY}/${GHA_COMMIT}/util/install" || exit 1
+        bash "$RUNNER_TEMP/bdm-install" || exit 1
         # remove whole bidynamo repository to catch errors related to paths pointing into the build dir
         mktemp -d
         find /tmp -iname biodynamo -type d || true
