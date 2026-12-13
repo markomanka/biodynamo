@@ -7,7 +7,7 @@ ecosystem. That is the recommended way to install it:
 | --- | --- | --- |
 | **conda-forge** (recommended) | conda-forge, through `environment.yml` | Linux and macOS (Apple Silicon); tested by the Conda CI workflow |
 | Spack | Spack, for HPC clusters | Supported by the same CMake option; not yet tested in CI |
-| Upstream method | `prerequisites.sh`, Homebrew or apt, and prebuilt ROOT and ParaView bundles downloaded from CERN | Still works, but on macOS needs Python 3.9 and Qt 5, which Homebrew is withdrawing |
+| Upstream method | `prerequisites.sh`, Homebrew or apt, and prebuilt ROOT and ParaView bundles downloaded from CERN | Linux only. On macOS it stopped working on 15 October 2026, when Homebrew disabled `python@3.9` (see *Upstream method*) |
 
 With conda-forge or Spack, CMake runs with `BDM_SYSTEM_DEPENDENCIES=ON`: it takes ROOT, ParaView, Python, MPI and
 the other libraries from the active environment, and downloads nothing. The option is switched on automatically
@@ -121,8 +121,14 @@ VTKExtensionsIOCore modules. This path is not yet tested in CI; please report pr
 
 Follow BioDynaMo's [installation guide](https://biodynamo.org/docs/userguide/installation/) and leave
 `BDM_SYSTEM_DEPENDENCIES` off (outside a conda environment it is off by default). CMake then downloads ROOT and
-ParaView as before. Expect it to stop working on new Macs as Homebrew disables `python@3.9` (October 2026) and
-`qt@5` (May 2027).
+ParaView as before.
+
+On macOS this no longer works. Homebrew disabled `python@3.9` on 15 October 2026 ("deprecated upstream"), and
+the upstream build requires Python 3.9 at `$(brew --prefix)/bin/python3.9` (`CMakeLists.txt`, line 287), because
+the prebuilt ROOT bundle is labelled for it. The macOS System CI of 13 December 2026 stopped there on macOS 15
+and 26 ("Could NOT find Python3 ... Cannot run the interpreter"); see `CI-COVERAGE.md`. Homebrew also disables
+`qt@5` on 19 May 2027. On macOS, use conda-forge. On Linux the upstream method still works: Python 3.9.1 comes
+from pyenv, as in the Ubuntu System CI.
 
 ## Troubleshooting
 
