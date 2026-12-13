@@ -42,13 +42,14 @@ exercised here on that day, and what they found is recorded below.
 
 | Workflow | State | Note |
 | --- | --- | --- |
-| macOS CI, macOS System CI | By hand only, since pull request #10 | Upstream's installation on macOS, through Homebrew and the bundles; last run on 30 October 2026, failed. The Conda CI covers macOS instead |
+| macOS CI, macOS System CI | By hand only, since pull request #10 | Upstream's installation on macOS, through Homebrew and the bundles. Run by hand on 13 December 2026 (49093105266 on `master`, 49093108378 on `release/1.07`): on macOS 15 and 26 the installation reached CMake's configure step and stopped there, because Homebrew disabled `python@3.9` on 15 October 2026 and `CMakeLists.txt` requires it; macOS 14 was cancelled when the others failed. It cannot pass in this form; its demos, system tests and notebooks are to move onto the conda-forge environment. The Conda CI covers macOS meanwhile |
 | Singularity Integration | By hand only, since 26 November 2026 | Its definition (`Singularity`, Ubuntu 20.04) clones upstream BioDynaMo, `github.com/BioDynaMo/biodynamo`, and checks out the pull request's branch, which does not exist there, so it built upstream's `master`. It never checked this fork, although it ran on every pull request: its passes before 26 November say nothing about the fork's code. Reinstate when the definition builds the fork's commit and passes |
 | Sonar Source Analysis | Disabled by hand | Needs a SonarCloud project and token that the fork does not have |
 | Build and push devcontainer image | Disabled by GitHub, as in every fork | Never ran here |
 | Update gitpod integration repository | By hand only | Not used |
 
-One thing runs on a schedule: the Conda CI on macOS 26, on Mondays at 04:00 UTC (see *Platforms*). Upstream
+One thing runs on a schedule: the Conda CI on macOS 26, every day at 03:17 UTC on `master`, which starts the same
+run on each release branch (see *Platforms*). Upstream
 ran the Ubuntu System CI every night at 3:00 UTC; here `master` changes only through pull requests, which
 have already run it. GitHub did start the nightly run in the fork, but late: on 15 November 2026 it began at
 10:28 UTC.
