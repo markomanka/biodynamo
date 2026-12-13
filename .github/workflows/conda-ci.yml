@@ -257,7 +257,10 @@ jobs:
   # each release branch's latest commit is checked on macOS 26 every day.
   # Only this job may start workflows (GITHUB_TOKEN with "actions: write"),
   # and it runs only on the schedule, never for a pull request. A run it
-  # starts is not scheduled, so it starts nothing further.
+  # starts is not scheduled, so it starts nothing further. A release branch
+  # whose workflow cannot be started by hand (release/v1.06 predates
+  # "workflow_dispatch") is skipped with a notice; any other refusal fails
+  # the job, after every branch has been tried.
   newest-macos-on-release-branches:
     if: github.event_name == 'schedule'
     runs-on: ubuntu-24.04
@@ -276,8 +279,24 @@ jobs:
           echo "No release branches."
           exit 0
         fi
+        failed=""
         for b in $branches; do
-          gh workflow run conda-ci.yml --repo "$GITHUB_REPOSITORY" --ref "$b" -f newest_macos=true
-          echo "Started the macOS 26 run on $b"
-          echo "- macOS 26 run started on \`$b\`" >> "$GITHUB_STEP_SUMMARY"
+          if out=$(gh workflow run conda-ci.yml --repo "$GITHUB_REPOSITORY" --ref "$b" -f newest_macos=true 2>&1); then
+            echo "$out"
+            echo "Started the macOS 26 run on $b"
+            echo "- macOS 26 run started on \`$b\`" >> "$GITHUB_STEP_SUMMARY"
+          elif grep -q "does not have 'workflow_dispatch' trigger" <<< "$out"; then
+            echo "$out"
+            echo "::notice title=Release branch skipped::$b: its Conda CI cannot be started by hand"
+            echo "- \`$b\` skipped: its Conda CI cannot be started by hand" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "$out"
+            echo "::error title=macOS 26 run not started::$b"
+            echo "- macOS 26 run **not** started on \`$b\`" >> "$GITHUB_STEP_SUMMARY"
+            failed="$failed $b"
+          fi
         done
+        if [ -n "$failed" ]; then
+          echo "Not started on:$failed"
+          exit 1
+        fi

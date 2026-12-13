@@ -78,7 +78,10 @@ created on 8 December, had had no scheduled run. GitHub-hosted runners have no q
 at an off-peak minute leaves at most a day without a result when one run is lost. Since patch 0076, a job of
 the scheduled run starts the run on the release branches. It is the only job in the Conda CI whose token may
 start workflows (`actions: write`); it runs on the schedule only, never for a pull request, and uses no
-third-party action. If the scheduled run is itself lost, as on 7 December, the release branches get no run
+third-party action. Its first scheduled run, on 12 December (49009337481), failed: GitHub listed `release/v1.06`
+first, refused to start a workflow there because that branch predates `workflow_dispatch`, and the job stopped
+before `release/1.07`. Since patch 0077 such a branch is skipped with a notice, and any other refusal fails the
+job only after every branch has been tried. If the scheduled run is itself lost, as on 7 December, the release branches get no run
 that day either. Should hosted capacity stay short, a paid larger macOS runner or a Mac someone provides would
 take the scheduled and by-hand runs, never pull requests.
 
