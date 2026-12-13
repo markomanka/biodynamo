@@ -82,7 +82,10 @@ start workflows (`actions: write`); it runs on the schedule only, never for a pu
 third-party action. Its first scheduled run, on 12 December (49009337481), failed: GitHub listed `release/v1.06`
 first, refused to start a workflow there because that branch predates `workflow_dispatch`, and the job stopped
 before `release/1.07`. Since patch 0077 such a branch is skipped with a notice, and any other refusal fails the
-job only after every branch has been tried. If the scheduled run is itself lost, as on 7 December, the release branches get no run
+job only after every branch has been tried. The same run's macOS 26 build failed one unit test,
+`SchedulerTest.Backup`, in the installed-tree tests only: it expected the backup file at an exact step, which holds only
+if the scheduler starts its first step within 300 ms of being constructed (it took about 470 ms). Since patch 0078 the
+test checks the interval itself: no backup sooner than `backup_interval`, none missed, at least one in the run. If the scheduled run is itself lost, as on 7 December, the release branches get no run
 that day either. Should hosted capacity stay short, a paid larger macOS runner or a Mac someone provides would
 take the scheduled and by-hand runs, never pull requests.
 
