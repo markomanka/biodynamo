@@ -5,7 +5,7 @@ the checks behind it, so this page lists what they cover and, more importantly, 
 gap, why it is there and what has to be true before it is closed. Whoever changes a workflow, switches a test
 off or finds something the CI overlooks updates this page in the same pull request.
 
-State: 11 December 2026.
+State: 14 December 2026.
 
 ## What runs
 
@@ -85,7 +85,17 @@ before `release/1.07`. Since patch 0077 such a branch is skipped with a notice, 
 job only after every branch has been tried. The same run's macOS 26 build failed one unit test,
 `SchedulerTest.Backup`, in the installed-tree tests only: it expected the backup file at an exact step, which holds only
 if the scheduler starts its first step within 300 ms of being constructed (it took about 470 ms). Since patch 0078 the
-test checks the interval itself: no backup sooner than `backup_interval`, none missed, at least one in the run. If the scheduled run is itself lost, as on 7 December, the release branches get no run
+test checks the interval itself: no backup sooner than `backup_interval`, none missed, at least one in the run. The first scheduled run after patches 0077 and 0078, that of 13 December (49143072772,
+`master`), was created at 17:51 UTC, 14½ hours after its slot. Its release-branch job skipped `release/v1.06` with
+the notice and started `release/1.07` (49143090356), as patch 0077 intends. Neither macOS 26 job got a machine:
+GitHub cancelled each 15 minutes after creating it ("The job was not acquired by Runner of type hosted even after
+multiple attempts", with a notice of capacity constraints on macOS arm64 runners). Both jobs were rerun at 05:00
+UTC on 14 December and passed, `SchedulerTest.Backup` included, in the tree and from the installation: `master` at
+`ee79c7ac` (job 151407091062) and `release/1.07` at `09e5a542` (job 151407109087). GitHub created the scheduled
+runs of 12 and 13 December in the European evening (18:20 and 17:51 UTC), when macOS runners were short, and a job
+that gets no machine is now cancelled after 15 minutes instead of waiting, as the run of 7 December did. Whether
+to move the slot is open while this is watched; meanwhile a run started by hand in the early morning (UTC) gives
+the result for a commit. If the scheduled run is itself lost, as on 7 December, the release branches get no run
 that day either. Should hosted capacity stay short, a paid larger macOS runner or a Mac someone provides would
 take the scheduled and by-hand runs, never pull requests.
 
