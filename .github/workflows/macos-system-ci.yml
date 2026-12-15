@@ -1,111 +1,193 @@
-# Runs the installation tests.
+# Runs on macOS what the Ubuntu System CI runs on Linux, minus valgrind and
+# the notebooks (see below): a project made with `biodynamo new`, every demo
+# and the system tests in test/system. Every dependency comes from
+# conda-forge (environment.yml), as in the Conda CI.
 #
-# Retired: BioDynaMo's macOS bundles depend on Homebrew's python@3.9, which Homebrew
-# disabled on 2026-10-15, so this workflow can no longer pass. The Conda CI
-# (conda-ci.yml) builds and tests BioDynaMo on macOS instead. It can still be
-# started by hand.
+# Upstream's version installed through Homebrew and the prebuilt bundles; it
+# can no longer pass, because Homebrew disabled python@3.9 on 2026-10-15 and
+# the bundles require it (CI-COVERAGE.md, "Switched off in this fork").
+#
+# By hand only: macOS runners are scarce, and the Conda CI already builds and
+# runs the unit tests on macOS 15 for every pull request and on macOS 26
+# every day. This workflow does not run the unit tests again.
+#
+# Every item runs with the runner's active SDK, as users would. The
+# notebooks are not run: with ROOT's notebook kernel they need a macOS 14
+# SDK (INSTALL.md, "Known issues"), and with the 14.5 SDK of the macOS 15
+# runner's Command Line Tools the first cell of the first notebook gave no
+# reply within 180 s (run 49129733561); they wait for step 2's xeus-cpp
+# kernel. GitHub no longer accepts the macos-14 label ("The configuration
+# 'macos-14-arm64-us-default' is not supported", 13 December 2026).
 
 name: macOS System CI
 
 on:
   workflow_dispatch:
+    inputs:
+      os:
+        description: Runner (all = macOS 15 and 26)
+        type: choice
+        options: [all, macos-15, macos-26]
+        default: all
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   build:
     strategy:
-      # Let every runner report. Otherwise the first failure cancels the
-      # others and a macOS-version-specific problem hides the rest.
+      # Every runner reports its own result.
       fail-fast: false
       matrix:
-        os: [macos-14, macos-15, macos-26]
-
+        os: ${{ fromJSON((inputs.os == 'all' || inputs.os == '') && '["macos-15", "macos-26"]' || format('["{0}"]', inputs.os)) }}
     runs-on: ${{ matrix.os }}
-
+    defaults:
+      run:
+        shell: bash -el {0}
     steps:
-    - name: Set the commit under test
-      run: |
-        # The installer and the sources come from the commit under test, never
-        # from a branch name: a branch can move, or be deleted at merge before
-        # a rerun starts (run 48242494640, attempt 3).
-        echo "GHA_COMMIT=${{ github.event.pull_request.head.sha || github.sha }}" >> $GITHUB_ENV
-
-        echo "GHA_REPOSITORY=${{ github.event.pull_request.head.repo.full_name || github.repository }}" >> $GITHUB_ENV
-
-    - name: Install BioDynaMo
-      shell: zsh {0}
-      run: |
-        brew install curl
-        # GHA macOS: unpin CMake to fix Homebrew conflict (actions/runner-images#12912)
-        brew uninstall --force cmake || true
-        brew untap local/pinned || true
-        curl -fsSL -o "$RUNNER_TEMP/bdm-install" "https://raw.githubusercontent.com/${GHA_REPOSITORY}/${GHA_COMMIT}/util/install" || exit 1
-        bash "$RUNNER_TEMP/bdm-install" || exit 1
-        # remove whole bidynamo repository to catch errors related to paths pointing into the build dir
-        mktemp -d
-        find /tmp -iname biodynamo -type d || true
-        rm -rf $(find $(mktemp -d)/../* -maxdepth 1 -iname biodynamo -type d 2>/dev/null)
-        echo "Removed"
-        find /tmp -iname biodynamo -type d || true
-
     - name: Checkout BioDynaMo
       uses: actions/checkout@v5
       with:
         fetch-depth: 0
 
-    - name: Set INSTALL_DIR
+    # The cache is shared with the Conda CI. setup-micromamba saves it right
+    # after creating the environment, before anything here can change it.
+    - name: Create the conda-forge environment
+      uses: mamba-org/setup-micromamba@v3
+      with:
+        environment-file: environment.yml
+        init-shell: bash
+        cache-environment: true
+        post-cleanup: 'all'
+
+    - name: Report the macOS SDK
       run: |
-        if [ "${{ github.event_name }}" = "push" ]; then
-          echo "INSTALL_DIR=${GITHUB_WORKSPACE}/build" >> $GITHUB_ENV
-        fi
-        if [ "${{ github.event_name }}" = "pull_request" ]; then
-          echo "INSTALL_DIR=${GITHUB_WORKSPACE}/build" >> $GITHUB_ENV
-        fi
-        if [ "${{ github.event_name }}" = "schedule" ]; then
-          echo "INSTALL_DIR=$(echo ${HOME}/biodynamo-*)" >> $GITHUB_ENV
-        fi
+        active=$(xcrun --show-sdk-version)
+        echo "Active macOS SDK: $active ($(xcrun --show-sdk-path)); SDKROOT=${SDKROOT:-unset}"
+        ls -la /Library/Developer/CommandLineTools/SDKs || true
+        echo "::notice title=macOS SDK::${{ matrix.os }}: active SDK $active"
+        echo "**${{ matrix.os }}, active macOS SDK $active.**" >> "$GITHUB_STEP_SUMMARY"
 
-    # - name: Cache Third Party Packages
-    #   uses: actions/cache@v5
-    #   with:
-    #     path: build/third_party
-    #     key: ${{ runner.os }}-third-party-${{ hashFiles('cmake/external/SHA256Digests.cmake') }}
-
+    # As the Conda CI's build, without its network check (Linux only);
+    # libgit2 is not in environment.yml, so -Dlibgit2 stays off here.
     - name: Build BioDynaMo
-      shell: zsh {0}
       run: |
-        cmake \
-          -Dopencl=OFF \
-          -Dparaview=ON \
-          -Dbenchmark=ON \
-          -Dlibgit2=ON \
+        set -euo pipefail
+        cmake -G Ninja -B build \
           -DCMAKE_BUILD_TYPE=Release \
-          -B build
-        cmake --build build --parallel --config Release
+          -Dparaview=ON \
+          -Dbenchmark=ON
+        grep -q '^BDM_SYSTEM_DEPENDENCIES:BOOL=ON' build/CMakeCache.txt
+        cmake --build build --parallel
 
-    # Don't do this in the `Build BioDynaMo step`, because notebooks might time out in GHA
-    # runners, while waiting for other targets to be compiled. Run notebooks only on
-    # macOS 10.15 until we managed to compile ROOT for 11.6 again.
-    - name: Run notebooks
-      shell: zsh {0}
+    # The same items as test/system-test.sh, plus the project made with
+    # `biodynamo new` (as in the Ubuntu System CI). Two items are not run on
+    # macOS, and the summary says so: sbml_integration, whose script exits at
+    # once on macOS (SBML is off in every workflow), and cell_division_gpu,
+    # whose script is empty and which needs a GPU. Unlike that script, which
+    # stops at the first failure, every item runs, each in its own process,
+    # and the summary lists which pass. Keep the two in step.
+    #
+    # ROOT's interpreter, if made to read headers with a macOS 15 or newer
+    # SDK, rewrites module files (*.pcm) inside the environment and leaves
+    # them broken, so later items can fail for that reason alone (INSTALL.md,
+    # "Known issues"). The summary names each item after which a module file
+    # changed; failures after the first such item are suspect.
+    - name: Demos and system tests
       run: |
-        cmake \
-          -Dnotebooks=ON \
-          -B build
-        cmake --build build --parallel --config Release --target notebooks  -- -j1
-      if: matrix.os == 'macos-10.15'
-
-    - name: System tests BioDynaMo
-      shell: zsh {0}
-      working-directory: build
-      run: |
-        source $(find /Users -path "*/bin/*" -name "*thisbdm.sh")
-        root --version
-        root -config
-        git config --global --add safe.directory '*'
-        sudo git config --system user.name "Test User"
-        sudo git config --system user.email user@test.com
-        make run-demos
+        # Not -e here: an item's failure is recorded, not fatal. Each item
+        # runs in a subshell with -e, outside any || or &&, where bash would
+        # ignore it.
+        set +e
+        . "$GITHUB_WORKSPACE/build/bin/thisbdm.sh"
+        . "$GITHUB_WORKSPACE/test/util.inc"
+        git config --global user.name "Test User"
+        git config --global user.email user@test.com
+        summary="$RUNNER_TEMP/items.md"
+        echo "| Item | Result | Seconds | Module files written |" > "$summary"
+        echo "| --- | --- | --- | --- |" >> "$summary"
+        failed=""
+        run_item() {
+          local name=$1; shift
+          local marker; marker=$(mktemp)
+          local start=$SECONDS rc=0
+          echo "::group::$name"
+          ( set -e; "$@" )
+          rc=$?
+          echo "::endgroup::"
+          local pcm
+          pcm=$(find "$CONDA_PREFIX" -name '*.pcm' -newer "$marker" -exec basename {} \; | sort | tr '\n' ' ')
+          local result=passed
+          if [ $rc -ne 0 ]; then
+            result="**failed (exit $rc)**"
+            failed="$failed $name"
+          fi
+          echo "| $name | $result | $((SECONDS - start)) | ${pcm:-none} |" >> "$summary"
+          echo "$name: exit $rc"
+        }
+        new_project() {
+          local d; d=$(mktemp -d)
+          cd "$d"
+          biodynamo new test-sim
+          run_cmake_simulation test-sim
+        }
+        demo() {
+          local d; d=$(mktemp -d)
+          biodynamo demo "$1" "$d"
+          run_cmake_simulation "$d/$1"
+          if find "$d" -name '*.pvsm' -print -quit | grep -q .; then
+            touch "$RUNNER_TEMP/pvsm-$1"
+          fi
+          rm -rf "$d"
+        }
+        system_dir() {
+          local d; d=$(mktemp -d)
+          cp -r "$BDM_PROJECT_DIR/test/system/$1" "$d"
+          run_cmake_simulation "$d/$1"
+          rm -rf "$d"
+        }
+        run_item "biodynamo new" new_project
+        not_run() {
+          echo "| $1 | not run: $2 | | |" >> "$summary"
+        }
+        for name in $CMAKE_DEMOS; do
+          if [ "$name" = sbml_integration ]; then
+            not_run "demo $name" "SBML is off; its script exits at once on macOS"
+          elif [ -f "$BDM_PROJECT_DIR/test/system/$name.sh" ]; then
+            run_item "demo $name" "$BDM_PROJECT_DIR/test/system/$name.sh"
+          else
+            run_item "demo $name" demo "$name"
+          fi
+        done
+        for name in $(find "$BDM_PROJECT_DIR/test/system" -name CMakeLists.txt \
+            -exec sh -c 'basename $(dirname {})' \;); do
+          if [ "$name" = cell_division_gpu ]; then
+            not_run "system $name" "needs a GPU; its script is empty"
+          elif [ -f "$BDM_PROJECT_DIR/test/system/$name.sh" ]; then
+            run_item "system $name" "$BDM_PROJECT_DIR/test/system/$name.sh"
+          else
+            run_item "system $name" system_dir "$name"
+          fi
+        done
+        # Its demo folder has no CMakeLists.txt, so system-test.sh runs it
+        # separately, at the end.
+        run_item "makefile_project" "$BDM_PROJECT_DIR/test/system/makefile_project.sh"
+        pvsm=$(ls "$RUNNER_TEMP"/pvsm-* 2>/dev/null | wc -l | tr -d ' ')
+        {
+          echo
+          echo "**Demos and system tests, ${{ matrix.os }}, SDK $(xcrun --show-sdk-version)**"
+          echo
+          cat "$summary"
+          echo
+          echo "Demos that wrote a ParaView state file: $pvsm"
+        } >> "$GITHUB_STEP_SUMMARY"
+        cat "$summary"
+        if [ "$pvsm" -eq 0 ]; then
+          echo "::error::no demo wrote a ParaView state file"
+          failed="$failed (no-pvsm)"
+        fi
+        if [ -n "$failed" ]; then
+          echo "::error title=Demos and system tests::${{ matrix.os }}: failed:$failed"
+          exit 1
+        fi
