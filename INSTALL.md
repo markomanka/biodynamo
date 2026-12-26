@@ -102,6 +102,15 @@ To update the environment after `environment.yml` changes: `conda env update -f 
   for gl2ps 1.4.3 ([root-feedstock#397](https://github.com/conda-forge/root-feedstock/issues/397)) or corrects
   the old ParaView builds ([paraview-feedstock#348](https://github.com/conda-forge/paraview-feedstock/issues/348)).
 
+- **CMake stops with "FastFloat::fast_float ... the target was not found" (December 2026):** conda-forge
+  published fast_float 9 on 14 December 2026. VTK 9.7.1, which this version's environment uses, asks for
+  fast_float 8, but its package does not say so, and new environments received version 9 on Linux and macOS.
+  From 18 December the daily macOS 26 run of the CI failed for this reason. `environment.yml` now asks for
+  version 8. With an environment created from the tag `v1.07`, or from this branch before the correction:
+  `conda install -n biodynamo -c conda-forge "fast_float>=8,<9"`, then configure again in an empty build
+  directory. conda-forge corrected VTK itself in build 4 of 9.7.2 (24 December), which this environment does
+  not reach because of its Abseil pin; `master`, which has no such pin, receives it.
+
 ## Spack
 
 ```bash
