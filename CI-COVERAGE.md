@@ -5,7 +5,7 @@ the checks behind it, so this page lists what they cover and, more importantly, 
 gap, why it is there and what has to be true before it is closed. Whoever changes a workflow, switches a test
 off or finds something the CI overlooks updates this page in the same pull request.
 
-State: 14 December 2026.
+State: 27 December 2026.
 
 ## What runs
 
@@ -170,6 +170,18 @@ platform under test; it has to move before GitHub retires 22.04 runners in sprin
   and one wrote into memory the other had freed. Inherited unchanged from upstream, and intermittent; the same
   demo passed the day before. Fixed in patch 0072: the monocyte's free places are checked again, and taken,
   under its own lock. A monocyte can no longer take more T-cells than its maximum, which the race allowed.
+
+- **A backup could destroy the previous one**, found on 26 December 2026 by reading the code, after abm-io had
+  corrected a similar defect in its 0.5.1. No check covered it. `SimulationBackup::Backup` ignored ROOT's write
+  errors, then deleted the last backup and renamed the new file over it. Tried on 27 December against the built
+  library, with the size of files limited at 40 points up to that of a whole backup of 20,000 agents: at 39 of
+  them neither the new nor the previous backup could be restored. With a backup file inside a folder
+  (`dir/backup.root`) the temporary file went to a folder that did not exist (`tmp_dir`), so nothing was ever
+  saved and an existing backup was deleted. A temporary file left by an interrupted run spoiled the next
+  backup, and restoring a damaged file ended in a segmentation fault. All inherited from upstream. Fixed in
+  patch 0081: the new file is checked before it replaces the last one, which is otherwise kept (39 of 39); the
+  error is printed and the simulation goes on; a damaged file is refused with a message. The static check of
+  28 November (`cppcheck`) had pointed at the last of these (`simulation_backup.h`, line 100).
 
 ## Reading a failed check
 

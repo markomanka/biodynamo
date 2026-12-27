@@ -12,6 +12,9 @@
 //
 // -----------------------------------------------------------------------------
 
+// Modified in the BioDynaMo skunkworks fork by markomanka, 2026
+// (https://github.com/markomanka/biodynamo); see its git history.
+
 #include <fstream>
 #include <iostream>
 
@@ -69,8 +72,11 @@ TFileRaii::TFileRaii(const std::string& filename, const char* mode)
 TFileRaii::TFileRaii(TFile* file) : file_(file) {}
 
 TFileRaii::~TFileRaii() {
-  file_->Close();
-  delete file_;
+  // TFile::Open returns nullptr for a file that it cannot open
+  if (file_ != nullptr) {
+    file_->Close();
+    delete file_;
+  }
 }
 
 TFile* TFileRaii::Get() { return file_; }
