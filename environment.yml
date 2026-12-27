@@ -44,6 +44,8 @@ dependencies:
   - eigen
   - expat
   - liblzma-devel
-  - fast_float
+  # fast_float below 9: the VTK 9.7.1 chosen here asks for version 8, but its package
+  # does not say so, and with version 9 CMake stops at "FastFloat::fast_float" (INSTALL.md).
+  - fast_float >=8,<9
   - exprtk
   - libxslt            # xsltproc, which ParaView uses to document plugins
