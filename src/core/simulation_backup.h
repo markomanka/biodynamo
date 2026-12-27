@@ -12,6 +12,9 @@
 //
 // -----------------------------------------------------------------------------
 
+// Modified in the BioDynaMo skunkworks fork by markomanka, 2026
+// (https://github.com/markomanka/biodynamo); see its git history.
+
 #ifndef CORE_SIMULATION_BACKUP_H_
 #define CORE_SIMULATION_BACKUP_H_
 
@@ -51,62 +54,16 @@ class SimulationBackup {
   SimulationBackup(const std::string& backup_file,
                    const std::string& restore_file);
 
-  void Backup(size_t completed_simulation_steps) const {
-    if (!backup_) {
-      Log::Fatal("SimulationBackup",
-                 "Requested to backup data, but no backup file given.");
-    }
+  /// Writes a backup to a temporary file beside `backup_file`, checks it, and
+  /// only then lets it take the place of the previous one. If anything goes
+  /// wrong, such as a full disk, the previous backup is left as it was, an
+  /// error is printed, and the simulation can go on; the scheduler tries again
+  /// after the next `Param::backup_interval`.
+  /// \return whether the new backup is in place
+  bool Backup(size_t completed_simulation_steps) const;
 
-    // create temporary file
-    // if application crashes during backup; last backup is not corrupted
-    std::stringstream tmp_file;
-    tmp_file << "tmp_" << backup_file;
-
-    // Backup
-    {
-      TFileRaii f(tmp_file.str(), "UPDATE");
-      auto* simulation = Simulation::GetActive();
-      f.Get()->WriteObject(simulation, kSimulationName.c_str());
-      IntegralTypeWrapper<size_t> wrapper(completed_simulation_steps);
-      f.Get()->WriteObject(&wrapper, kSimulationStepName.c_str());
-      RuntimeVariables rv;
-      f.Get()->WriteObject(&rv, kRuntimeVariableName.c_str());
-      // TODO(lukas)  random number generator; all statistics (e.g. Param)
-    }
-
-    // remove last backup file
-    remove(backup_file.c_str());
-    // rename temporary file
-    rename(tmp_file.str().c_str(), backup_file.c_str());
-  }
-
-  void Restore() {
-    if (!restore_) {
-      Log::Fatal("SimulationBackup",
-                 "Requested to restore data, but no restore file given.");
-    }
-    after_restore_event_.clear();
-
-    TFileRaii file(TFile::Open(restore_file.c_str()));
-    RuntimeVariables* restored_rv;
-    file.Get()->GetObject(kRuntimeVariableName.c_str(), restored_rv);
-    // check if runtime variables are the same
-    if (!(RuntimeVariables() == *restored_rv)) {
-      Log::Warning("SimulationBackup",
-                   "Restoring simulation executed on a different system!");
-    }
-    Simulation* restored_simulation = nullptr;
-    file.Get()->GetObject(kSimulationName.c_str(), restored_simulation);
-    Simulation::GetActive()->Restore(std::move(*restored_simulation));
-    Log::Info("Scheduler", "Restored simulation from ", restore_file);
-    delete restored_simulation;
-
-    // call all after restore events
-    for (auto&& event : after_restore_event_) {
-      event();
-    }
-    after_restore_event_.clear();
-  }
+  /// Stops the program with a message if the file is damaged or incomplete.
+  void Restore();
 
   size_t GetSimulationStepsFromBackup() const;
 
