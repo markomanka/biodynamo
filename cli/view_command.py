@@ -11,6 +11,8 @@
 # regarding copyright ownership.
 #
 # -----------------------------------------------------------------------------
+# Modified in the BioDynaMo skunkworks fork by markomanka, 2026
+# (https://github.com/markomanka/biodynamo); see its git history.
 
 import os, sys, shutil
 import subprocess as sp
@@ -27,11 +29,17 @@ def ViewCommand(file_id=None):
     if bdmsys is None:
         Print.error("<bdm view> BDMSYS is not set.")
         sys.exit(1)
+    # ParaView is either in the bundle inside BioDynaMo's folder or, with
+    # dependencies from conda-forge, on the PATH.
     paraview_executable = os.path.join(
         bdmsys, "third_party/paraview/bin/paraview"
     )
-    pv_found = sp.run("{} --version".format(paraview_executable), shell=True)
-    if pv_found.returncode != 0:
+    if not os.path.isfile(paraview_executable):
+        paraview_executable = shutil.which("paraview")
+    if (
+        paraview_executable is None
+        or sp.run([paraview_executable, "--version"]).returncode != 0
+    ):
         Print.error("<bdm view> ParaView not found.")
         sys.exit(1)
 
@@ -96,9 +104,7 @@ def ViewCommand(file_id=None):
         os.chdir("build")
 
     # 9. Open the latest pvsm file
-    visualize = sp.run(
-        "{} --state={}".format(paraview_executable, pvsm_file), shell=True
-    )
+    visualize = sp.run([paraview_executable, "--state=" + pvsm_file])
     if visualize.returncode != 0:
         Print.warning(
             "<bdm view> Visualization terminated with return code {}.".format(

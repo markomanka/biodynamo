@@ -11,6 +11,8 @@
 // regarding copyright ownership.
 //
 // -----------------------------------------------------------------------------
+// Modified in the BioDynaMo skunkworks fork by markomanka, 2026
+// (https://github.com/markomanka/biodynamo); see its git history.
 
 #ifndef CORE_BEHAVIOR_REGULATORY_NETWORK_H_
 #define CORE_BEHAVIOR_REGULATORY_NETWORK_H_
@@ -95,6 +97,14 @@ class RegulatoryNetwork : public Behavior {
 
   void Run(Agent* agent) override {
 #ifndef __ROOTCLING__
+    // The equations are functions, which a backup does not contain.
+    if (!rhs_ || !out_ || (method_ == ODE_solver::Rosenbrock && !jacob_)) {
+      Log::Fatal("RegulatoryNetwork::Run",
+                 "This regulatory network has no equations. It was created "
+                 "with the default constructor or restored from a backup, "
+                 "which does not contain them. Create it with its equations.");
+    }
+
     // update the previous solution
     previous_species_ = current_species_;
 
@@ -183,7 +193,7 @@ class RegulatoryNetwork : public Behavior {
   /// Previous solution of the species concentration
   b_vector_t previous_species_ = {};
   /// Method used for the ODE(s) numerical solution
-  ODE_solver method_;
+  ODE_solver method_ = ODE_solver::Euler;
 #endif
 
 #ifndef __ROOTCLING__

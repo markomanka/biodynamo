@@ -11,6 +11,8 @@
 // regarding copyright ownership.
 //
 // -----------------------------------------------------------------------------
+// Modified in the BioDynaMo skunkworks fork by markomanka, 2026
+// (https://github.com/markomanka/biodynamo); see its git history.
 
 #include <TBufferJSON.h>
 #include <json.hpp>
@@ -140,8 +142,13 @@ void Param::MergeJsonPatch(const std::string& patch) {
   }
 
   auto j_unflattened = UnflattenGroups(j_flattened, j_param);
-  Param* restored = nullptr;
-  TBufferJSON::FromJSON(restored, j_unflattened.dump().c_str());
+  auto restored = TBufferJSON::FromJSON<Param>(j_unflattened.dump());
+  if (!restored) {
+    Log::Fatal("Param::MergeJsonPatch",
+               Concat("Couldn't read the parameters after merging the given "
+                      "json parameters.\n",
+                      patch));
+  }
   Restore(std::move(*restored));
 }
 

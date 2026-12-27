@@ -743,10 +743,10 @@ class UniformGridEnvironment : public Environment {
   Adjacency adjacency_;
   /// Cube which contains all agents
   /// {x_min, x_max, y_min, y_max, z_min, z_max}
-  std::array<int32_t, 6> grid_dimensions_;
+  std::array<int32_t, 6> grid_dimensions_ = {};
   /// Stores the min / max dimension value that need to be surpassed in order
   /// to trigger a diffusion grid change
-  std::array<int32_t, 2> threshold_dimensions_;
+  std::array<int32_t, 2> threshold_dimensions_ = {};
 
   LoadBalanceInfoUG lbi_;  //!
 

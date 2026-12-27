@@ -11,6 +11,8 @@
 // regarding copyright ownership.
 //
 // -----------------------------------------------------------------------------
+// Modified in the BioDynaMo skunkworks fork by markomanka, 2026
+// (https://github.com/markomanka/biodynamo); see its git history.
 
 #include "gtest/gtest.h"
 
@@ -44,6 +46,13 @@ TEST(MathArray, ElementAccess) {
     ASSERT_EQ(e, real_vector[i]);
     i++;
   }
+}
+
+TEST(MathArray, AtChecksTheBounds) {
+  Real3 a{1, 2, 3};
+  EXPECT_EQ(a.at(2), 3);
+  EXPECT_THROW(a.at(3), std::out_of_range);
+  EXPECT_THROW(a.at(4), std::out_of_range);
 }
 
 TEST(MathArray, Capacity) {
