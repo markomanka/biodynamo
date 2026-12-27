@@ -238,6 +238,9 @@ planned.
   boundary conditions and the environment, and fits best after step 3, when the field tables describe the
   grid's data. The same model asked for a way to hold a voxel at a fixed value: `DiffusionGrid::SetConcentration`
   (patch 0068).
+- **Flow and wall mechanics** (27 December 2026, from the same model): solved outside BioDynaMo and exchanged
+  through files when the geometry has changed enough. The decisions, the requirements and what BioDynaMo will need are
+  in [FLOW-AND-MECHANICS.md](FLOW-AND-MECHANICS.md). Not scheduled.
 
 ## Versions
 
@@ -300,7 +303,10 @@ in May 2027).
 
 - Every change goes through a pull request inside this repository. Nothing is sent to the official BioDynaMo
   repository from here; any proposal upstream will be made separately, starting with a discussion with the
-  BioDynaMo team.
+  BioDynaMo team. **One exception, decided by the maintainer on 27 December 2026:** the pull requests that bring
+  1.07 into BioDynaMo as an official release may be opened there, from `release/1.07`, once the consortium has
+  approved the release in writing. The rule stays in force for everything else, until a new decision when this
+  fork's version 2 runs on abm-io 1.0.
 - BioDynaMo keeps working at every step: its own Ubuntu CI and the Conda CI (Linux, macOS) must pass, and a
   feature is replaced before its ROOT version is removed. Its own macOS CI was retired when Homebrew disabled
   `python@3.9`.

@@ -5,7 +5,7 @@ the checks behind it, so this page lists what they cover and, more importantly, 
 gap, why it is there and what has to be true before it is closed. Whoever changes a workflow, switches a test
 off or finds something the CI overlooks updates this page in the same pull request.
 
-State: 27 December 2026.
+State: 14 December 2026.
 
 ## What runs
 
@@ -94,11 +94,27 @@ multiple attempts", with a notice of capacity constraints on macOS arm64 runners
 UTC on 14 December and passed, `SchedulerTest.Backup` included, in the tree and from the installation: `master` at
 `ee79c7ac` (job 151407091062) and `release/1.07` at `09e5a542` (job 151407109087). GitHub created the scheduled
 runs of 12 and 13 December in the European evening (18:20 and 17:51 UTC), when macOS runners were short, and a job
-that gets no machine is now cancelled after 15 minutes instead of waiting, as the run of 7 December did. Whether
-to move the slot is open while this is watched; meanwhile a run started by hand in the early morning (UTC) gives
-the result for a commit. If the scheduled run is itself lost, as on 7 December, the release branches get no run
-that day either. Should hosted capacity stay short, a paid larger macOS runner or a Mac someone provides would
-take the scheduled and by-hand runs, never pull requests.
+that gets no machine is now cancelled after 15 minutes instead of waiting, as the run of 7 December did. Whether to
+move the slot was watched until 26 December (see below); meanwhile a run started by hand in the early morning (UTC)
+gives the result for a commit. If the scheduled run is itself lost, as on 7 December, the release branches get no run
+that day either. Should hosted capacity stay short, a paid larger macOS runner or a Mac someone provides would take
+the scheduled and by-hand runs, never pull requests.
+
+**16 to 26 December 2026: why most daily macOS 26 runs did not pass.** Of 59 macOS 26 jobs that did not pass, 28
+never got a machine, one was superseded and 30 failed for a real reason: conda-forge had published fast_float 9 on
+14 December, VTK 9.7.1 asks for version 8, and its package does not say so, so CMake stopped at its configure step.
+Linux was exposed in the same way: a `release/1.07` environment solved after that date did not configure. The
+failures had been taken for more of the shortage, because both show as a red run; reading each job's log told them
+apart. `master` passed again on 25 December without a change, and its environment now gets VTK 9.7.2, which
+works with fast_float 9. `release/1.07` cannot, since its Abseil pin holds it to VTK 9.7.1, so its
+`environment.yml` asks for fast_float 8 since patch 0080, and the macOS 26 run on the resulting commit `32c3f883`
+passed on 27 December. GitHub created the daily runs between about 09:00 and 10:40 UTC in this period, earlier in the
+day than before, and machines were still short, so moving the slot is not the remedy.
+
+**Two merges without a macOS run, by the maintainer's decision, on `release/1.07`:** patch 0079, the macOS System CI,
+which runs by hand only and changes no code of BioDynaMo, and patch 0080, which repairs the environment itself. Both
+had every Linux check, and the pass on `32c3f883` covers both. They are not a precedent: a change to the library waits
+for a machine.
 
 Here the code-style job still runs on Ubuntu 22.04, for its clang-format 14, which is a tool and not a
 platform under test; it has to move before GitHub retires 22.04 runners in spring 2027.
@@ -171,21 +187,14 @@ platform under test; it has to move before GitHub retires 22.04 runners in sprin
   demo passed the day before. Fixed in patch 0072: the monocyte's free places are checked again, and taken,
   under its own lock. A monocyte can no longer take more T-cells than its maximum, which the race allowed.
 
-- **A backup could destroy the previous one**, found on 26 December 2026 by reading the code, after abm-io had
-  corrected a similar defect in its 0.5.1. No check covered it. `SimulationBackup::Backup` ignored ROOT's write
-  errors, then deleted the last backup and renamed the new file over it. Tried on 27 December against the built
-  library, with the size of files limited at 40 points up to that of a whole backup of 20,000 agents: at 39 of
-  them neither the new nor the previous backup could be restored. With a backup file inside a folder
-  (`dir/backup.root`) the temporary file went to a folder that did not exist (`tmp_dir`), so nothing was ever
-  saved and an existing backup was deleted. A temporary file left by an interrupted run spoiled the next
-  backup, and restoring a damaged file ended in a segmentation fault. All inherited from upstream. Fixed in
-  patch 0081: the new file is checked before it replaces the last one, which is otherwise kept (39 of 39); the
-  error is printed and the simulation goes on; a damaged file is refused with a message. The static check of
-  28 November (`cppcheck`) had pointed at the last of these (`simulation_backup.h`, line 100).
-
 ## Reading a failed check
 
 - A macOS job that is cancelled with "The job was not acquired by Runner of type hosted" never started: GitHub
   had no machine. Run it again. Nothing else is rerun before its log has been read.
 - Valgrind reports on the thread-local storage of threads started with `std::thread` are suppressed in
   `util/valgrind-bdm.supp` (pull request #34): the allocation is made by glibc while it creates the thread.
+- `apt-get update` answered with 403 (run 49259611783), or an installer's download answered with 503 (job
+  161012672138, 27 December 2026, a file from raw.githubusercontent.com): the server refused, and nothing of
+  BioDynaMo ran. Run it again once.
+- "Not acquired" and a failed configure step look the same in the list of runs. Open the job: a job without a
+  machine has no steps.
