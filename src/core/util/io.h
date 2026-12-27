@@ -12,6 +12,9 @@
 //
 // -----------------------------------------------------------------------------
 
+// Modified in the BioDynaMo skunkworks fork by markomanka, 2026
+// (https://github.com/markomanka/biodynamo); see its git history.
+
 #ifndef CORE_UTIL_IO_H_
 #define CORE_UTIL_IO_H_
 
@@ -95,13 +98,17 @@ void WriteToFile(const std::string& filename, const std::string& content);
 ///
 /// @tparam     T          { The object class type }
 ///
-/// @return     The persistent object.
+/// @return     Whether the file could be opened. If it does not contain the
+///             object, `empty_obj` is `nullptr`.
 ///
 template <typename T>
 bool GetPersistentObject(const char* root_file, const char* obj_name,
                          T*& empty_obj) {  // NOLINT
   if (FileExists(root_file)) {
     TFileRaii file(TFile::Open(root_file));
+    if (file.Get() == nullptr) {
+      return false;
+    }
     file.Get()->GetObject(obj_name, empty_obj);
     return true;
   }
