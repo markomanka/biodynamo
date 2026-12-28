@@ -11,6 +11,8 @@
 // regarding copyright ownership.
 //
 // -----------------------------------------------------------------------------
+// Modified in the BioDynaMo skunkworks fork by markomanka, 2026
+// (https://github.com/markomanka/biodynamo); see its git history.
 
 #include <gtest/gtest.h>
 #include <json.hpp>
@@ -97,6 +99,13 @@ TEST(ParamTest, RestoreFromJson) {
   EXPECT_REAL_EQ(real_t(6.28), test_param->test_param1);
   EXPECT_EQ(123u, test_param->test_param2);
   EXPECT_EQ(-10, test_param->test_param3);
+}
+
+TEST(ParamDeathTest, MergeJsonPatchOfAnotherType) {
+  Param param;
+  EXPECT_DEATH_IF_SUPPORTED(
+      param.MergeJsonPatch(R"({"bdm::Param": {"_typename": "TNamed"}})"),
+      "Couldn't read the parameters after merging");
 }
 
 TEST(ParamTest, OptimizationParam) {

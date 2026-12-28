@@ -11,6 +11,8 @@
 // regarding copyright ownership.
 //
 // -----------------------------------------------------------------------------
+// Modified in the BioDynaMo skunkworks fork by markomanka, 2026
+// (https://github.com/markomanka/biodynamo); see its git history.
 
 #ifndef CORE_BEHAVIOR_CHEMOTAXIS_H_
 #define CORE_BEHAVIOR_CHEMOTAXIS_H_
@@ -55,7 +57,7 @@ class Chemotaxis : public Behavior {
 
  private:
   DiffusionGrid* dgrid_ = nullptr;
-  real_t speed_;
+  real_t speed_ = 0;
 };
 
 }  // namespace bdm
