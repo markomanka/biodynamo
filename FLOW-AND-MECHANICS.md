@@ -7,7 +7,8 @@ Models of living tissue need forces that BioDynaMo does not compute: the flow of
 the stress inside its wall, the deformation of a matrix. The first model that needs them is
 [ATHEoRyOfeverything](https://github.com/markomanka/ATHEoRyOfeverything), a model of arterial walls. Its
 requirements, with the evidence for each, are in `docs/heartbeat-and-growth.md` there (R1 to R8 are requirements,
-D1 to D4 desiderata), beside `docs/flow-and-mechanics.md`. This note is only about what falls to BioDynaMo.
+D1 to D4 desiderata), and in `docs/pulsation-and-concentrations.md` (R9 to R15, D5, D6), beside
+`docs/flow-and-mechanics.md`. This note is only about what falls to BioDynaMo.
 
 ## Decided
 
@@ -107,9 +108,74 @@ experiment on a healthy vessel without cells.
 | Values by depth, in intima and media | D1 | 0.6.0 |
 | Elastin left, by place, and an outer wall that can move | D3 | After 0.6.0 |
 
-The versions are ATHEoRyOfeverything's. The map is the hard part here: BioDynaMo's diffusion grid is regular and does not
-move, so either the substances are carried across the fixed grid, or diffusion is computed on the undeformed shape
-with coefficients that depend on direction. Which one is open. The design should not assume a fixed outer wall.
+The versions are ATHEoRyOfeverything's. The design should not assume a fixed outer wall.
+
+### How substances move with the tissue
+
+**Agreed on 27 December 2026 (R9 to R11, R15): substances live on a grid attached to the tissue.** Today BioDynaMo's
+diffusion grid is regular and fixed in space, and substances stay on it. A wall moving through such a grid
+creates a pump that does not exist in the tissue.
+
+The other way, carrying the values across a fixed grid at every move, was tried on a slab of 34 µm moved by 20 µm
+and back, outside BioDynaMo, in one dimension, with a profile that falls to a third every 10 µm. R9 allows 0.1 %:
+
+| Method | Total | Largest error after 1 round trip | After 50 | After 1000 |
+| --- | --- | --- | --- | --- |
+| Interpolation | Up to 2.7 % lost | 3 to 8 % | 30 to 52 % | 60 to 66 % |
+| Amounts conserved, first order | Exact | 1 to 7 % | 27 to 48 % | 59 to 62 % |
+| Amounts conserved, second order | Exact | 1 to 5 % | 12 to 31 % | 40 to 61 % |
+
+(Voxels of 1.5 and 3 µm, errors relative to the peak.) Conserving the amounts is not enough: every transfer smears the profile.
+
+What follows from the agreement:
+
+- **The grid is the wall at its average pressure, as it was when the grid was last made**, not the unloaded shape: the
+  diffusion coefficients were measured in walls under pressure.
+- **Diffusion on it depends on direction.** With `c` the concentration in the water of the tissue as it is now, `φ` the share
+  of water, `D` the measured coefficient, `F` the deformation since the grid was made and `J` its change of volume:
+
+  ```
+  d(J φ c)/dt = Div( J F⁻¹ (φ D) F⁻ᵀ Grad c ) + J (made - removed, per volume of tissue as it is now)
+  ```
+
+  with `Div` and `Grad` taken on the grid. `φ` is a field, set to one constant for now: diffusion evens out the
+  concentration in the water, and between a fatty core and the tissue around it that is not the same thing. BioDynaMo's
+  solvers take one coefficient per substance, so this is new work.
+- **New tissue brings volume and no substance**: amounts stay and concentrations fall.
+- **The grid is made again rarely**: when a voxel has doubled its volume or one side is twice as stretched as another, fewer
+  than ten times in a run. Amounts must then be exact. Free substances may be 5 % off each time, since diffusion
+  removes the error: at least ten minutes of it must pass before cells read them, with voxels of 3 µm at most.
+- **Held substances stay off the grid**: crystals, matrix, and the LDL retained on it. Cells carry them, or
+  points that move with the tissue; such points are passive, a table and not agents, like the matrix. Nothing removes an error in
+  them, so on a grid they may be only 0.5 % off each time and 5 % in a run. That is within reach only for a soft layer at least seven
+  voxels wide at half height: with voxels of 1.5 µm and the second-order method, one transfer of a sharp layer of 6 µm is
+  on average 5 to 7 % off, and of 12 µm 3 to 4 % (two independent calculations, sum of the absolute differences over the total).
+- Substances are solved on the state averaged over the beat. There is room for a factor on their entry by place and time, a drift and a
+  factor on diffusion, all without effect at first (R12, R13).
+
+**The order within a step**, the same at every step, whether the grid is made again or not:
+
+1. cells act, and read the concentrations; what they release or take up is an amount, placed on the grid as it is;
+2. if it is time, the wall moves, the grid is made again if needed, and flow is solved again;
+3. substances diffuse for the whole step, and the entry from the blood uses the new surface;
+4. a checkpoint may be written.
+
+Substances also diffuse once before the first step. Cells then never wait, and no values they read earlier have to be saved, as long as a step
+lasts ten minutes or more. BioDynaMo already runs cells, then diffusion, then the backup. Two things in it need care:
+
+- **Newborn cells join the simulation only after diffusion** ("tear down iteration"), at positions given before the wall
+  moved. The map has to be applied to them too, or they must join before step 2; otherwise they are left behind.
+- An operation added by a model runs after diffusion ("continuum"), not before it. Moving the wall needs a place of its own.
+
+The first tests to write need no flow, and the first three no cells:
+
+1. a slab moved back and forth 1000 times keeps its profile within 0.1 % (R9);
+2. a closed box swollen by 10 % keeps its amounts, and its concentrations fall by 9.1 % (R10);
+3. on a grid sheared by 0.5, a round spot stays round in space and its variance grows by `2 D t` in every direction, within 2 %.
+   The equation above passes it in a small trial outside BioDynaMo, within 0.1 %;
+4. a cell that divides in the step in which the wall moves: both daughters move with the tissue;
+5. a run stopped at a checkpoint and started again gives the same result as one never stopped, with the checkpoint right after
+   a new grid, and between two new grids.
 
 What has to be saved so that a run can resume is abm-io's side: the wall, its growth not yet applied, its mechanical
 state, the last summary received and the state of the 3 % rule.
@@ -120,6 +186,9 @@ state, the last summary received and the state of the 3 % rule.
   rate stays an input, so that beats can be counted.
 - Whether two still states are enough, and whether the summary holds: tested in ATHEoRyOfeverything before its port. A
   negative result there changes this note.
+- Whether the wall may wait for the solver. The test, in 3D: the same growth with the wall moved every day, and moved only at each
+  solution. If the intima differs by more than 2 % or a cell by more than 5 µm, the wall moves every day and only the flow
+  waits.
 - Whether the wall in BioDynaMo is a mesh, or voxels from which a mesh is made for the solver only.
 - Which measured vessels serve as reference cases. They are to be used one at a time, never as the printed average of
   their constants, which describes a wall stiffer than nearly all of them.
