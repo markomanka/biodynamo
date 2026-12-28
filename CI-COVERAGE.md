@@ -162,6 +162,36 @@ platform under test; it has to move before GitHub retires 22.04 runners in sprin
   `v1.07` reproduces the old ones. The demo checks did not notice, because they look only for "Simulation
   completed successfully!".
 
+- **The findings of the static check in the library, gone through one by one** on 27 December 2026 (`cppcheck` 2.23,
+  `--enable=warning,portability --max-configs=1`, `src/core` and `src/neuroscience`: 85 findings; an earlier run
+  had given three more). Real, and fixed in patch 0083:
+  - `MathArray::at` accepted an index equal to the size, and read one element past the end (3 findings);
+  - `Param::MergeJsonPatch` ended in a segmentation fault when the merged parameters could not be read, as with
+    `{"bdm::Param":{"_typename":"TNamed"}}`; it now stops with a message;
+  - a `RegulatoryNetwork` without its equations, as one restored from a backup is, since a backup does not
+    contain them, had an ODE method that was never set, and `std::bad_function_call` ended the program;
+    it now stops with a message;
+  - the dimensions of the three environments before their first update (6 findings), and the speed of a
+    default-constructed `Chemotaxis`, were never set; they are now zero.
+
+  Left as they are, with the reason:
+
+  | Findings | Number | Why |
+  | --- | --- | --- |
+  | Class that owns memory without a copy constructor or assignment | 28 | Copying one would free memory twice. The library copies only unset prototypes (`ReductionOp`, `VisualizationOp`); a model that copies one after giving it its functions would crash |
+  | Members of new-agent events | 14 | Set by `Agent::CreateNewAgents` before anything reads them |
+  | Members set by a later call: the exporters, `MortonOrder`, `AgentUidGenerator` and others | 18 | Set before they are read |
+  | `NeuriteElement` | 6 | Set in the constructor's body, in the `.cc` file, which the check of the header does not see |
+  | `FixedSizeVector` | 4 | Deliberate: its size is 0 |
+  | Result of `malloc` not checked | 3 | Only without memory at start-up |
+  | `Box::operator=` leaves out the time stamp; a function call inside an `assert`; a file read without its MPI settings | 3 | No box is assigned; the call changes nothing; not a defect |
+
+  The demos gave 7 findings, none of them a value read before it is set. The check does not run in CI.
+
+- **`biodynamo view` did not find ParaView from conda-forge**, seen on 27 December 2026: it looked only in the
+  bundle's folder. Fixed in patch 0083: without a bundle it uses the `paraview` on the path. Folders with
+  spaces in their names now work too. No check covers the command, since it opens a window.
+
 - **`binding_cells` crashed in the Ubuntu 24.04 System CI** on 9 December 2026 (job 148092739658, on the pull
   request of patch 0071, which changes no code). The backtrace stops in
   `std::vector<AgentPointer<TCell>>::_M_realloc_insert`, called from `ConnectWithinRadius::Run` in an OpenMP

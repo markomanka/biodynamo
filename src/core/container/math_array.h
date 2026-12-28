@@ -11,6 +11,8 @@
 // regarding copyright ownership.
 //
 // -----------------------------------------------------------------------------
+// Modified in the BioDynaMo skunkworks fork by markomanka, 2026
+// (https://github.com/markomanka/biodynamo); see its git history.
 
 #ifndef CORE_CONTAINER_MATH_ARRAY_H_
 #define CORE_CONTAINER_MATH_ARRAY_H_
@@ -86,7 +88,7 @@ class MathArray {  // NOLINT
   /// \param idx the index of the element.
   /// \return the requested element.
   T& at(size_t idx) noexcept(false) {  // NOLINT
-    if (idx > size() || idx < 0) {
+    if (idx >= size()) {
       throw std::out_of_range("The index is out of range");
     }
     return data_[idx];

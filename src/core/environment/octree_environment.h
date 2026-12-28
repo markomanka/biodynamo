@@ -11,6 +11,8 @@
 // regarding copyright ownership.
 //
 // -----------------------------------------------------------------------------
+// Modified in the BioDynaMo skunkworks fork by markomanka, 2026
+// (https://github.com/markomanka/biodynamo); see its git history.
 
 #ifndef CORE_ENVIRONMENT_OCTREE_ENVIRONMENT_
 #define CORE_ENVIRONMENT_OCTREE_ENVIRONMENT_
@@ -77,10 +79,10 @@ class OctreeEnvironment : public Environment {
   AgentContainer* container_ = nullptr;
   /// Cube which contains all simulation objects
   /// {x_min, x_max, y_min, y_max, z_min, z_max}
-  std::array<int32_t, 6> grid_dimensions_;
+  std::array<int32_t, 6> grid_dimensions_ = {};
   /// Stores the min / max dimension value that need to be surpassed in order
   /// to trigger a diffusion grid change
-  std::array<int32_t, 2> threshold_dimensions_;
+  std::array<int32_t, 2> threshold_dimensions_ = {};
 
   void RoundOffGridDimensions(const std::array<real_t, 6>& grid_dimensions);
 
