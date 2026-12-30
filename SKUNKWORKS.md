@@ -74,6 +74,22 @@ How items 2 to 4 divide between the two repositories was decided on 12 December 
 interface between abm-io's half and the fork's is shared, and a change to it is made by a pair of pull
 requests, one per repository.
 
+**When a checkpoint cannot be saved, or its folder is missing** (planned on 28 December 2026, not built). abm-io's design is
+its [`docs/SAVE-FAILURES.md`](https://github.com/markomanka/abm-io/blob/main/docs/SAVE-FAILURES.md), for its 0.6.0: a list of
+folders tried in order, a function that is asked when all have failed, and a channel for messages. BioDynaMo's part, in item 4:
+
+| What happens | What BioDynaMo does |
+| --- | --- |
+| A save fails in every folder | Prints the error and goes on. The previous checkpoint stays in force |
+| A folder is missing at restart | Warns and waits up to a limit, then stops. It never goes on from an older checkpoint by itself |
+
+- **The limit is a parameter of BioDynaMo**, 10 minutes by default, beside `backup_file` and `restore_file`; its name is
+  still to be chosen. BioDynaMo passes the name to abm-io, so that the warning names an option its users can change.
+- **BioDynaMo never asks by itself**: most long runs have nobody watching. A model may supply a function that does.
+- **abm-io's messages go to BioDynaMo's log**: information to `Log::Info`, warnings to `Log::Warning`, errors to `Log::Error`.
+  Never to `Log::Fatal`, which ends the program: a failed save must not end a run. They are connected for each writer,
+  reader and save policy, not once for the process.
+
 Until abm-io 1.0 its file format may change; a newer reader refuses an older file and says so. Checkpoints
 written through abm-io are therefore for resuming a run with the same versions, not for archiving across
 releases, and release notes must say so.

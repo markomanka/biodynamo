@@ -1,6 +1,6 @@
 # Flow and tissue mechanics: solved outside, exchanged through files
 
-*Design note, 27 December 2026. It records three decisions, the requirements they rest on, and what is still open.
+*Design note, 27 December 2026, amended on 30 December. It records three decisions, the requirements they rest on, and what is still open.
 Nothing described here is implemented in this fork, and nothing needs to be built yet.*
 
 Models of living tissue need forces that BioDynaMo does not compute: the flow of blood over a vessel's lining,
@@ -34,6 +34,9 @@ D1 to D4 desiderata), and in `docs/pulsation-and-concentrations.md` (R9 to R15, 
 - **No step may move the surface by more than 5 µm** (R3). In a mouse carotid, 3 % of the lumen area is 3.8 µm, so one move
   per solution is enough. Above a lumen radius of about 330 µm it is not: in a human carotid of 3 mm, 3 % is 45 µm,
   and the wall has to move in several steps between two solutions.
+- **Three days alone do not keep to R3** (30 December 2026). At the fastest growth now expected (below), a mouse's surface
+  moves about 8 µm in three days. The 3 % rule prevents it, since it comes first, after about 1.4 days. So the three
+  days are never used without the 3 % rule.
 - **A run ends when three quarters of the lumen are gone.** Turbulence, clotting and collapse decide what follows,
   and none of them is modelled.
 
@@ -52,6 +55,16 @@ flow every hour as the reference, until 56 days or until three quarters of the l
 Errors are read once a day from day 14. A fixed 3 days without the rule left shear up to 76 % wrong at day 42. At about 40 seconds
 per solution of flow and wall, the time reported for a small model of a mouse aorta on a laptop (Pfaller 2024,
 https://doi.org/10.1016/j.cma.2024.117259), 53 solutions take about 35 minutes. A finer mesh costs more, at least in proportion.
+
+**The tissue may grow up to 2.3 times faster than assumed** (30 December 2026). ATHEoRyOfeverything corrected one input: 1,800 µm² of
+section per day is the growth of the lipid stain; the intima grows by about 1,700 to 4,100 in life (its
+`docs/corrections-2026-12-30.md`, row 11). The requirements stand. For this note:
+
+- The table above stays as measured. Its fits were made before the corrections and are to be redone.
+- The number of solutions should rise much less than the growth. Closing three quarters of the lumen in steps of 3 % takes
+  about 46 at any speed, and the limit of 3 days adds at most 18 in 56 days: about 65 at most. This is an estimate for
+  one place on the vessel, not a run. A fit that never closed, such as M6, could change most.
+- How often the grid of the substances is made again depends on the total growth, and has to be computed again (*Open*).
 
 **Considered and set aside:**
 
@@ -180,6 +193,14 @@ The first tests to write need no flow, and the first three no cells:
 What has to be saved so that a run can resume is abm-io's side: the wall, its growth not yet applied, its mechanical
 state, the last summary received and the state of the 3 % rule.
 
+**A checkpoint holds the map from the grid to the tissue, never `F` alone** (28 December 2026):
+
+- `F` is always worked out from the map, so the two cannot disagree. `F` alone does not say where the tissue is.
+- Positions are never rebuilt from the grid's origin and spacing: those describe the grid as it was made, not the
+  tissue as it is.
+- A checkpoint without the map is refused, with a message that says so. As long as the map is kept in a table of
+  BioDynaMo's own, abm-io cannot know that it is missing, and this check is BioDynaMo's.
+
 ## Open
 
 - Whether pulse, mean or rate of change drives growth, and whether the number of beats acts by itself. Heart
@@ -189,6 +210,8 @@ state, the last summary received and the state of the 3 % rule.
 - Whether the wall may wait for the solver. The test, in 3D: the same growth with the wall moved every day, and moved only at each
   solution. If the intima differs by more than 2 % or a cell by more than 5 µm, the wall moves every day and only the flow
   waits.
+- Whether the grid of the substances is still made again fewer than ten times in a run at 4,100 µm² per day. The limit of
+  5 % in a run for held substances, at 0.5 % each time, assumes ten at most. Asked of ATHEoRyOfeverything on 30 December 2026.
 - Whether the wall in BioDynaMo is a mesh, or voxels from which a mesh is made for the solver only.
 - Which measured vessels serve as reference cases. They are to be used one at a time, never as the printed average of
   their constants, which describes a wall stiffer than nearly all of them.
