@@ -111,6 +111,12 @@ works with fast_float 9. `release/1.07` cannot, since its Abseil pin holds it to
 passed on 27 December. GitHub created the daily runs between about 09:00 and 10:40 UTC in this period, earlier in the
 day than before, and machines were still short, so moving the slot is not the remedy.
 
+**27 and 28 December 2026: pull requests too.** The Conda CI's macOS 15 job of #83, #86, #87 and #88 got no machine at
+the first attempt and was cancelled without running a step. The maintainer's merge script, `pr-from-patch` (not in
+this repository), counts `cancelled` as not passed and stops there, even if the job passes later, so each of the four
+needed the job started again and the merge taken up again from the maintainer's computer. A workflow on GitHub that
+restarts only the jobs that got no machine is planned, as in abm-io.
+
 **Two merges without a macOS run, by the maintainer's decision, on `release/1.07`:** patch 0079, the macOS System CI,
 which runs by hand only and changes no code of BioDynaMo, and patch 0080, which repairs the environment itself. Both
 had every Linux check, and the pass on `32c3f883` covers both. They are not a precedent: a change to the library waits
