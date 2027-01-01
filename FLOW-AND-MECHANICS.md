@@ -1,6 +1,6 @@
 # Flow and tissue mechanics: solved outside, exchanged through files
 
-*Design note, 27 December 2026, amended on 30 December. It records three decisions, the requirements they rest on, and what is still open.
+*Design note, 27 December 2026, amended on 30 December and 1 January 2027. It records three decisions, the requirements they rest on, and what is still open.
 Nothing described here is implemented in this fork, and nothing needs to be built yet.*
 
 Models of living tissue need forces that BioDynaMo does not compute: the flow of blood over a vessel's lining,
@@ -27,16 +27,24 @@ D1 to D4 desiderata), and in `docs/pulsation-and-concentrations.md` (R9 to R15, 
 | Clock | When | What happens |
 | --- | --- | --- |
 | Cells | Every step of the model (one hour) | Cells act; the tissue they add is counted by place and kind, and the wall stays where it is |
-| Wall and solver | Lumen area changed by 3 % at any place, or 3 days | The wall moves by the growth accumulated, then flow and stress are solved on the new geometry |
+| Wall alone | 5 µm of growth waiting at any point of the surface | The wall moves by the growth accumulated; flow is not solved again |
+| Wall and solver | Lumen area changed by 3 % at any place, or 3 days | The wall moves by whatever growth is waiting, then flow and stress are solved on the new geometry |
 | Heartbeat | Inside the solver only | One beat of flow with a rigid wall, and two still states of the wall, diastole and systole |
 
 - **The 3 % must be read from the growth accumulated**, not from the wall, which has not moved yet.
-- **No step may move the surface by more than 5 µm** (R3). In a mouse carotid, 3 % of the lumen area is 3.8 µm, so one move
-  per solution is enough. Above a lumen radius of about 330 µm it is not: in a human carotid of 3 mm, 3 % is 45 µm,
-  and the wall has to move in several steps between two solutions.
-- **Three days alone do not keep to R3** (30 December 2026). At the fastest growth now expected (below), a mouse's surface
-  moves about 8 µm in three days. The 3 % rule prevents it, since it comes first, after about 1.4 days. So the three
-  days are never used without the 3 % rule.
+- **No step may move the surface by more than 5 µm** (R3), and since 1 January 2027 this has a trigger of its own, the
+  second row. Neither 3 % of the lumen area nor 3 days is enough to keep to it:
+
+  | Case | The surface moves between two solutions |
+  | --- | --- |
+  | Mouse carotid, lumen radius 251 µm, growth even around it | 3.8 µm: one move |
+  | The same, growth on half of the circumference | 7.6 µm: two moves |
+  | The same, growth on a quarter | About 15 µm: four moves, the last one small |
+  | Human carotid, lumen radius 3 mm, growth even around it | 45 µm: nine moves or more |
+  | Mouse carotid, 3 days at the fastest growth expected (below), without the 3 % rule | 8 µm |
+
+  As the lumen narrows, 3 % of its area is less tissue, and fewer moves are needed. Until 1 January 2027 this note said that
+  one move per solution is enough in a mouse: that holds only for growth even around the vessel.
 - **A run ends when three quarters of the lumen are gone.** Turbulence, clotting and collapse decide what follows,
   and none of them is modelled.
 
@@ -64,7 +72,8 @@ section per day is the growth of the lipid stain; the intima grows by about 1,70
 - The number of solutions should rise much less than the growth. Closing three quarters of the lumen in steps of 3 % takes
   about 46 at any speed, and the limit of 3 days adds at most 18 in 56 days: about 65 at most. This is an estimate for
   one place on the vessel, not a run. A fit that never closed, such as M6, could change most.
-- How often the grid of the substances is made again depends on the total growth, and has to be computed again (*Open*).
+- How often the grid of the substances is made again does not depend on the speed of growth, only on how much the tissue
+  grows and where (*How substances move with the tissue*).
 
 **Considered and set aside:**
 
@@ -155,8 +164,8 @@ What follows from the agreement:
   concentration in the water, and between a fatty core and the tissue around it that is not the same thing. BioDynaMo's
   solvers take one coefficient per substance, so this is new work.
 - **New tissue brings volume and no substance**: amounts stay and concentrations fall.
-- **The grid is made again rarely**: when a voxel has doubled its volume or one side is twice as stretched as another, fewer
-  than ten times in a run. Amounts must then be exact. Free substances may be 5 % off each time, since diffusion
+- **The grid is made again rarely**: when a voxel has doubled its volume or one side is twice as stretched as another. How often that
+  happens is below. Amounts must then be exact. Free substances may be 5 % off each time, since diffusion
   removes the error: at least ten minutes of it must pass before cells read them, with voxels of 3 µm at most.
 - **Held substances stay off the grid**: crystals, matrix, and the LDL retained on it. Cells carry them, or
   points that move with the tissue; such points are passive, a table and not agents, like the matrix. Nothing removes an error in
@@ -166,10 +175,32 @@ What follows from the agreement:
 - Substances are solved on the state averaged over the beat. There is room for a factor on their entry by place and time, a drift and a
   factor on diffusion, all without effect at first (R12, R13).
 
+**How often the grid is made again** (1 January 2027). Computed on a ring of 251 µm, from an intima of 1 µm until three quarters
+of the lumen are gone, where a run ends, by ATHEoRyOfeverything and here independently, with the same result:
+
+| Where the tissue grows | Times the grid is made again |
+| --- | --- |
+| Evenly through the intima | 8 |
+| In a layer under the surface, 50, 45 or 40 µm deep | 9 (at 40 µm the tenth is almost due) |
+| 30 µm deep | 11 |
+| 20 µm deep | 13 |
+| 10 µm deep | 21 |
+
+- At the surface the stretch decides, not the volume: as the surface moves inward, the tissue there shortens around the vessel and
+  thickens towards the centre, so one side is twice the other before the volume has doubled. A count of doublings alone
+  gives about two fewer.
+- All this is for growth even around the vessel. Uneven growth also shears the grid, and may need more.
+- Cells that enter at the surface add tissue without stretching what is there, and need fewer.
+- **So a run does not rely on "fewer than ten".** It counts its new grids, adds up the error of each, and reports both. The limit for
+  anything held on the grid is the sum, 5 % in a run. Held substances stay off the grid, so nothing depends on the count.
+- The count and the sum are saved in the checkpoint, as BioDynaMo's own state: otherwise a run stopped and resumed would
+  start them again from zero.
+
 **The order within a step**, the same at every step, whether the grid is made again or not:
 
 1. cells act, and read the concentrations; what they release or take up is an amount, placed on the grid as it is;
-2. if it is time, the wall moves, the grid is made again if needed, and flow is solved again;
+2. if it is time, the wall moves by whatever growth is waiting, the grid is made again if needed, and flow is solved again if
+   it is due, always after the wall has moved;
 3. substances diffuse for the whole step, and the entry from the blood uses the new surface;
 4. a checkpoint may be written.
 
@@ -210,8 +241,8 @@ state, the last summary received and the state of the 3 % rule.
 - Whether the wall may wait for the solver. The test, in 3D: the same growth with the wall moved every day, and moved only at each
   solution. If the intima differs by more than 2 % or a cell by more than 5 µm, the wall moves every day and only the flow
   waits.
-- Whether the grid of the substances is still made again fewer than ten times in a run at 4,100 µm² per day. The limit of
-  5 % in a run for held substances, at 0.5 % each time, assumes ten at most. Asked of ATHEoRyOfeverything on 30 December 2026.
+- Where the tissue grows, through the intima or in a thin layer under its surface: not decided in ATHEoRyOfeverything. It
+  sets how often the grid is made again, and so does growth that is uneven around the vessel, not computed yet.
 - Whether the wall in BioDynaMo is a mesh, or voxels from which a mesh is made for the solver only.
 - Which measured vessels serve as reference cases. They are to be used one at a time, never as the printed average of
   their constants, which describes a wall stiffer than nearly all of them.
