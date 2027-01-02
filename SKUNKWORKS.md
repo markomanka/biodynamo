@@ -69,6 +69,13 @@ Each item is a patch here or a release there; abm-io's state is in its
    like an uninterrupted one, on the demos. This also covers what ROOT's backup misses:
    `RegulatoryNetwork`'s species and solver choice are not in its dictionary, so a restored network loses its
    ODE state. Only then does abm-io become the default.
+   **First part done** (patch 0087), in a test only and without the scheduler: the agents of a small simulation, with
+   every behavior of the library and a neuron, written and read into a new simulation, are equal in every described field,
+   bit for bit. Every member that ROOT's backup stores is described, but for two kinds that hold code: the equations of
+   `GeneRegulation`, and the function of `StatelessBehavior`, which ROOT stores as an address. A `StatelessBehavior` restored
+   through abm-io does nothing, without a message, until it gets its function back. Three flags of `Agent` for agents
+   at rest (`is_static_` and the two beside it) are saved by neither; whether an exact restart needs them with
+   `detect_static_agents` is to be tested.
 5. **The rest, as abm-io delivers it:** exchange between processes (abm-io 0.4), VTKHDF output (0.5, step 4),
    JSON parameters, plugin loading; then `rootcling` and ROOT leave the build.
 

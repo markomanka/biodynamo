@@ -238,6 +238,12 @@ platform under test; it has to move before GitHub retires 22.04 runners in sprin
   demo passed the day before. Fixed in patch 0072: the monocyte's free places are checked again, and taken,
   under its own lock. A monocyte can no longer take more T-cells than its maximum, which the race allowed.
 
+- **Programs that used `RegulatoryNetwork` from a source file alone did not start** ("undefined symbol: vtable for
+  bdm::RegulatoryNetwork"), found on 2 January 2027. The class was missing from the dictionaries built into `libbiodynamo`,
+  which hold its virtual table, so only a model that included it in a header of its own got one. Inherited
+  unchanged from upstream. Fixed in patch 0086, with the class's first unit test; the demo `regulatory_networks` includes
+  it in its headers, so the checks had not noticed.
+
 ## Reading a failed check
 
 - A macOS job that is cancelled with "The job was not acquired by Runner of type hosted" never started: GitHub
