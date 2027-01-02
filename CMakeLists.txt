@@ -201,6 +201,7 @@ option(valgrind  "Enable valgrind tests and make build compatible with valgrind 
 option(rpath     "Link libraries with built-in RPATH (run-time search path)." OFF)
 option(real_t    "Define data type for real numbers. Currently supported: float, double" double)
 option(boost     "Enable Boost-based behaviors (e.g. RegulatoryNetwork)." ON)
+option(abmio     "Use an installed abm-io (so far in the unit tests only)." OFF)
 option(BDM_ANY_PYTHON "Accept any Python >= 3.9 (needed when ROOT does not come from the pinned prebuilt bundle)" OFF)
 
 if(APPLE)
@@ -647,6 +648,25 @@ if (OPENCL_FOUND)
   endif()
 endif()
 
+# abm-io, which will replace ROOT's input and output (SKUNKWORKS.md, step 3).
+# It is installed beforehand and found here, never built or downloaded by this
+# build. Before its 1.0 a minor version may change formats and interfaces, so
+# its package accepts versions 0.5.x only.
+if(abmio)
+  set(BDM_ABMIO_VERSION 0.5.1)
+  find_package(abmio ${BDM_ABMIO_VERSION} CONFIG)
+  if(NOT abmio_FOUND)
+    message(FATAL_ERROR "abm-io ${BDM_ABMIO_VERSION} was not found. Install it "
+                        "and add its prefix to CMAKE_PREFIX_PATH, or configure "
+                        "with -Dabmio=OFF. See INSTALL.md.")
+  endif()
+  if(NOT abmio_HDF5)
+    message(FATAL_ERROR "The abm-io in ${abmio_DIR} was built without HDF5, "
+                        "which checkpoints need. Build it with -DABMIO_HDF5=ON.")
+  endif()
+  message(STATUS "abm-io found: ${abmio_VERSION} (${abmio_DIR})")
+endif()
+
 # Link optimlib
 include(ExternalProject)
 # OptimLib needs Armadillo's headers, and its configure script clones Armadillo
@@ -943,10 +963,28 @@ if (test)
                          ${CMAKE_SOURCE_DIR}/test/unit/core/visualization/paraview/*.h
                          ${CMAKE_SOURCE_DIR}/test/unit/neuroscience/*.h)
   
+  # Tests that need abm-io. They are compiled on their own, and the unit tests
+  # only link them, so that abm-io's and HDF5's headers reach no other file.
+  set(ABMIO_TEST_OBJECTS)
+  set(ABMIO_TEST_LIBRARIES)
+  if(abmio)
+    file(GLOB ABMIO_TEST_SOURCES ${CMAKE_SOURCE_DIR}/test/unit/abmio/*.cc)
+    add_library(abmio-unit-tests OBJECT ${ABMIO_TEST_SOURCES})
+    set_target_properties(abmio-unit-tests PROPERTIES POSITION_INDEPENDENT_CODE ON)
+    target_link_libraries(abmio-unit-tests abmio::abmio)
+    add_dependencies(abmio-unit-tests gtest)
+    set(ABMIO_TEST_OBJECTS $<TARGET_OBJECTS:abmio-unit-tests>)
+    # Through an interface library: LINK_ONLY has no effect on the target that
+    # names it directly.
+    add_library(abmio-link-only INTERFACE)
+    target_link_libraries(abmio-link-only INTERFACE $<LINK_ONLY:abmio::abmio>)
+    set(ABMIO_TEST_LIBRARIES abmio-link-only)
+  endif()
+
   bdm_add_test_executable(biodynamo-unit-tests
-                          SOURCES ${TEST_SOURCES}
+                          SOURCES ${TEST_SOURCES} ${ABMIO_TEST_OBJECTS}
                           HEADERS ${TEST_HEADERS}
-                          LIBRARIES ${REQUIRED_PARAVIEW_LIBRARIES})
+                          LIBRARIES ${REQUIRED_PARAVIEW_LIBRARIES} ${ABMIO_TEST_LIBRARIES})
 
   #   separate test binaries - each source file is compiled into a separate binary
   # file(GLOB TEST_SOURCES ${CMAKE_SOURCE_DIR}/test/unit/separate_binary/*.cc)

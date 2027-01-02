@@ -42,6 +42,7 @@ What the environment contains:
 | `python` | Python 3.11 or later; ROOT and ParaView are built against it |
 | `root` | ROOT 6.36 or later; temporary |
 | `paraview` | ParaView 6.2 or later, with Qt 6 and legacy Catalyst for in-situ visualization; optional |
+| `hdf5`, `lz4-c`, `pyyaml` | For abm-io (`-Dabmio=ON`); HDF5 in its build without MPI |
 | `tbb-devel`, `eigen`, `expat`, `liblzma-devel`, `fast_float`, `exprtk` | Development files that ParaView's and VTK's CMake packages look for, which conda-forge does not install with them; only needed with ParaView |
 | `libxslt` | `xsltproc`, which ParaView uses to document BioDynaMo's ParaView plugin; only needed with ParaView |
 
@@ -52,8 +53,28 @@ Optional additions:
 - **NUMA awareness** (Linux, multi-socket servers): `conda install -c conda-forge libnuma` before running `cmake`.
   Without it, NUMA support is switched off with a message.
 - **Memory checks** (Linux): `conda install -c conda-forge valgrind`.
+- **abm-io** (for developers; see below): `-Dabmio=ON`.
 
 To update the environment after `environment.yml` changes: `conda env update -f environment.yml --prune`.
+
+### With abm-io
+
+[abm-io](https://github.com/markomanka/abm-io) will replace ROOT's input and output (step 3 of
+[SKUNKWORKS.md](SKUNKWORKS.md)). So far only unit tests use it, so **there is nothing in it yet for simulations**:
+checkpoints still go through ROOT. BioDynaMo neither downloads nor builds it. Install it first, in the same
+environment, then name its prefix:
+
+```bash
+git clone --branch v0.5.1 https://github.com/markomanka/abm-io.git ../abm-io
+cmake -G Ninja -S ../abm-io -B ../abm-io/build -DCMAKE_BUILD_TYPE=Release \
+  -DABMIO_BUILD_TESTS=OFF -DABMIO_BUILD_BENCHMARKS=OFF -DCMAKE_INSTALL_PREFIX=$PWD/../abm-io/install
+cmake --build ../abm-io/build --parallel && cmake --install ../abm-io/build
+cmake -B build -Dabmio=ON -DCMAKE_PREFIX_PATH=$PWD/../abm-io/install
+cmake --build build --parallel
+```
+
+Only versions 0.5.x from 0.5.1 are accepted, because before its 1.0 each minor version of abm-io may change its
+file format and its interface.
 
 ## Known issues
 

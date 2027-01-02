@@ -89,7 +89,7 @@ jobs:
         cmake -G Ninja -B build \
           -DCMAKE_BUILD_TYPE=Release \
           -Dparaview=ON \
-          -Dbenchmark=ON
+          -Dbenchmark=ON ${BDM_CMAKE_EXTRA:-}
         grep -q '^BDM_SYSTEM_DEPENDENCIES:BOOL=ON' build/CMakeCache.txt
         if ! grep -q '^Boost_DIR:PATH=/' build/CMakeCache.txt; then
           echo "::error::CMake did not find Boost's own CMake files"
@@ -180,6 +180,55 @@ jobs:
         (cd "$RUNNER_TEMP/cell_division/build" &&
           ./cell_division --inline-config '{ "bdm::Param": { "export_visualization": true, "visualization_interval": 50, "visualize_agents": { "Cell": [] } } }' &&
           ls output/*/Cell-*.pvtu)
+
+    # abm-io, which will replace ROOT's input and output (SKUNKWORKS.md, step
+    # 3), from its released tag into a prefix of its own. This is the only place
+    # that downloads it: BioDynaMo's build finds it installed. The commit is
+    # checked too, because a tag can be moved.
+    - name: Build and install abm-io
+      env:
+        ABMIO_TAG: v0.5.1
+        ABMIO_COMMIT: d47b9bdc890c61e511c048369e1c08e78b0c3766
+      run: |
+        git -c advice.detachedHead=false clone -q --depth 1 --branch "$ABMIO_TAG" \
+          https://github.com/markomanka/abm-io "$RUNNER_TEMP/abmio-src"
+        commit=$(git -C "$RUNNER_TEMP/abmio-src" rev-parse HEAD)
+        if [ "$commit" != "$ABMIO_COMMIT" ]; then
+          echo "::error::abm-io's tag $ABMIO_TAG is at $commit, not at $ABMIO_COMMIT"
+          exit 1
+        fi
+        cmake -G Ninja -S "$RUNNER_TEMP/abmio-src" -B "$RUNNER_TEMP/abmio-build" \
+          -DCMAKE_BUILD_TYPE=Release \
+          -DABMIO_BUILD_TESTS=OFF \
+          -DABMIO_BUILD_BENCHMARKS=OFF \
+          -DCMAKE_INSTALL_PREFIX="$RUNNER_TEMP/abmio"
+        cmake --build "$RUNNER_TEMP/abmio-build" --parallel
+        cmake --install "$RUNNER_TEMP/abmio-build"
+
+    # Everything above ran with the option off, as users build. Here the same
+    # build folder is configured again with it on: only abm-io's tests are
+    # compiled and the unit tests linked again. On Linux without a network, as
+    # above.
+    - name: Unit tests with abm-io
+      env:
+        BDM_CMAKE_EXTRA: -Dabmio=ON -DCMAKE_PREFIX_PATH=${{ runner.temp }}/abmio
+      run: |
+        mv build-moved build
+        if [ "$RUNNER_OS" = Linux ]; then
+          sudo --preserve-env env "PATH=$PATH" "BUILD_UID=$(id -u)" "BUILD_GID=$(id -g)" \
+            unshare --net bash "$RUNNER_TEMP/offline.sh"
+          export DISPLAY=:99.0
+        else
+          bash "$RUNNER_TEMP/build.sh"
+        fi
+        . build/bin/thisbdm.sh
+        cd build
+        listed=$(bin/biodynamo-unit-tests --gtest_list_tests --gtest_filter='Abmio*' | grep -c '^  ' || true)
+        if [ "$listed" -eq 0 ]; then
+          echo "::error::the unit tests contain no test of abm-io"
+          exit 1
+        fi
+        ninja run-unit-tests
 
     # The test steps above point ROOT's interpreter at the runner's macOS 14
     # SDK. Current Macs have no such SDK, so run the ParaView tests once more,
