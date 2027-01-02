@@ -54,7 +54,8 @@ Each item is a patch here or a release there; abm-io's state is in its
    nothing is downloaded during BioDynaMo's build; afterwards only where the package comes from changes. The
    fork never takes abm-io's sources into its own build (`add_subdirectory`, FetchContent): it sees only the
    installed interface, the public headers and the exported targets, and so cannot come to depend on abm-io's
-   options, warning flags or internal targets.
+   options, warning flags or internal targets. **Done** with abm-io 0.5.1 (patch 0084): `-Dabmio=ON`, off by default,
+   finds it, and two unit tests use its codec and its LZ4 filter for HDF5; nothing else in BioDynaMo does.
 3. **`abm-gen` in the build**, behind an option (`-Dabmio=ON`, off by default): the generated descriptions
    compile against a built BioDynaMo, its demos included (abm-io issue #19). The declarations of BioDynaMo's
    own types and the build step that runs `abm-gen` are abm-io's; the fork calls that step from

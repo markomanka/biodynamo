@@ -5,13 +5,13 @@ the checks behind it, so this page lists what they cover and, more importantly, 
 gap, why it is there and what has to be true before it is closed. Whoever changes a workflow, switches a test
 off or finds something the CI overlooks updates this page in the same pull request.
 
-State: 14 December 2026.
+State: 2 January 2027.
 
 ## What runs
 
 | Workflow | Runs for | Machines | What it checks |
 | --- | --- | --- | --- |
-| Conda CI | Pull requests to `master` and `release/**`; pushes to them; by hand; daily on macOS 26 | Ubuntu 24.04, macOS 15 (Apple Silicon); macOS 26 daily on `master` and on each release branch, or by hand | The recommended installation: every dependency from conda-forge, nothing downloaded during the build. The whole unit test suite; a project built outside the source tree; an installed copy, its unit tests, and `cell_division` run from it with and without the ParaView export. On macOS every step runs with the runner's active SDK, and the ParaView tests and that export run once more from the installation, last |
+| Conda CI | Pull requests to `master` and `release/**`; pushes to them; by hand; daily on macOS 26 | Ubuntu 24.04, macOS 15 (Apple Silicon); macOS 26 daily on `master` and on each release branch, or by hand | The recommended installation: every dependency from conda-forge, nothing downloaded during the build. The whole unit test suite; a project built outside the source tree; an installed copy, its unit tests, and `cell_division` run from it with and without the ParaView export. On macOS every step runs with the runner's active SDK, and the ParaView tests and that export run once more from the installation, last. Before that, the unit tests again with `-Dabmio=ON`, in the same build folder, against abm-io built from its tag |
 | Ubuntu CI | Pull requests to `master` and `release/**`; pushes to them | Ubuntu 24.04, 26.04 | Upstream's installation, with the bundled ROOT and ParaView: build with ParaView, benchmarks and libgit2; the whole unit test suite |
 | Ubuntu System CI | Pull requests to `master` and `release/**` | Ubuntu 24.04, 26.04 | Upstream's installation again: a project made with `biodynamo new`; the unit tests under valgrind (24.04 only); every demo; the system tests in `test/system`; the notebooks (24.04 only) |
 | macOS System CI | By hand only (choose macOS 15, 26 or both) | macOS 15, 26 (Apple Silicon) | What the Ubuntu System CI runs, minus valgrind and the notebooks, with every dependency from conda-forge as in the Conda CI: a project made with `biodynamo new`; every demo; the system tests in `test/system`; `makefile_project`. Each item runs on its own and the run's summary lists them all, with the time each took and any module file ROOT wrote into the environment. `sbml_integration` and `cell_division_gpu` are listed as not run (SBML is off; no GPU). About 23 minutes per machine. First runs 49122015642 and 49126141506 (13 December 2026) and 49129733561 (14 December): every item passed on both, with SDK 15.5 and 26.5 active and no 14 SDK used, and ROOT wrote no module file |
@@ -138,6 +138,7 @@ platform under test; it has to move before GitHub retires 22.04 runners in sprin
 | SBML: `-Dsbml=ON`, `sbml_integration` | Not built, not run | Off in every workflow; its dependency is not in `environment.yml` | Step 2 decides whether SBML stays |
 | Demos and system tests on macOS on every pull request; Intel Macs | The macOS System CI runs them by hand only; Intel Macs are not covered anywhere | macOS runners are scarce; GitHub's hosted macOS 15 and 26 runners are Apple Silicon | By hand before each release. Whether to add them to the daily macOS 26 run is open |
 | In-situ visualization on macOS | Six tests compiled out (`#ifndef __APPLE__` in `integration_test.cc`) | As in upstream: not supported there | In-situ visualization is supported on macOS |
+| abm-io from an installed BioDynaMo, and with upstream's installation | The unit tests with `-Dabmio=ON` run in the build folder only, with conda-forge | Only unit tests use abm-io so far | Step 3, item 4: checkpoints through abm-io |
 | Spack | Not tested | No workflow | A user needs BioDynaMo on a cluster through Spack |
 | Five unit tests: `DISABLED_DiffusionTest.WrongParameters` and `.ModelInitializer`, `DISABLED_Force.GeneralSphereCylinder` and `.GeneralCylinder`, `DISABLED_NeuronSomaNeuriteElementTest.Displacement` | Switched off in the source | As in upstream; no reason recorded | Tried one at a time: each is switched on, or deleted with the reason |
 | Notebooks with dependencies from conda-forge | Not run; they run with upstream's bundles on Ubuntu 24.04 only. Tried on macOS 15 on 14 December 2026 (49129733561, `diag/macos-conda-system`), with Jupyter added and `SDKROOT` at the runner's 14.5 SDK: ROOT's kernel started, and the first cell of `ST01-model-initializer` gave no reply within nbconvert's 180 s. Whether it hung or was slow was not established | They use ROOT's notebook kernel | Step 2, with the `xeus-cpp` kernel |
@@ -151,6 +152,13 @@ platform under test; it has to move before GitHub retires 22.04 runners in sprin
 | Benchmarks | Built, never run | Timings on shared runners mean little | A dedicated machine is available |
 
 ## Explained
+
+- **HDF5 is pinned to its build without MPI** (patch 0084). Found on 2 January 2027, on Linux, while adding abm-io:
+  conda-forge has HDF5 2.3.1 without MPI and with Open MPI, both satisfied `environment.yml`, and the solver took one in an
+  installation and the other in every dry run minutes later. With the Open MPI build, linking a program to HDF5 stops
+  with `libfabric.so.1: undefined reference to getrandom@GLIBC_2.25`: HDF5 then needs Open MPI, which needs libfabric,
+  built for a newer glibc than the 2.17 that conda-forge's compilers link against. abm-io writes one file per
+  process and does not need HDF5's MPI part. The pin changes no other package, on Linux or macOS.
 
 - **`flocking` crashed in the Ubuntu System CI** with a segmentation fault in
   `UniformGridEnvironment::AssignToBoxesFunctor`, first in job 132518363490 (Ubuntu 24.04) on 14 November 2026, and

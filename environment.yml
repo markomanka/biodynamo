@@ -26,6 +26,15 @@ dependencies:
   - libboost-devel
   - armadillo          # headers for OptimLib, which would otherwise clone Armadillo from GitLab
   - python >=3.11
+  # For abm-io, which replaces ROOT's input and output step by step (-Dabmio=ON).
+  # Other packages bring these today; they are named so that this does not
+  # depend on them. PyYAML is for abm-gen, abm-io's generator.
+  # HDF5 without MPI: the solver picks either build, and programs that link the
+  # one with Open MPI fail on Linux, since libfabric needs a newer glibc than
+  # conda-forge's compilers link against ("undefined reference to getrandom").
+  - hdf5=*=nompi_*
+  - lz4-c
+  - pyyaml
   # Temporary: ROOT leaves BioDynaMo with the ROOT-free I/O (SKUNKWORKS.md).
   - root >=6.36
   # Optional: remove these lines and configure with -Dparaview=OFF.
