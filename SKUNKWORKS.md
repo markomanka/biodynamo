@@ -59,8 +59,10 @@ Each item is a patch here or a release there; abm-io's state is in its
 3. **`abm-gen` in the build**, behind an option (`-Dabmio=ON`, off by default): the generated descriptions
    compile against a built BioDynaMo, its demos included (abm-io issue #19). The declarations of BioDynaMo's
    own types and the build step that runs `abm-gen` are abm-io's; the fork calls that step from
-   `bdm_add_executable` when the option is on. abm-io's CI moves its pin of this fork from `73d53c6` to the
-   commit that brings this in.
+   `bdm_add_executable` when the option is on. abm-io's CI moves its pin of this fork to the
+   commit that brings this in. **Done** (patch 0085), against a commit of abm-io later than 0.5.1. `abm-gen` takes its
+   include directories from Clang 18, in the same environment; GCC compiles the result. Every demo passes but the
+   two named in [CI-COVERAGE.md](CI-COVERAGE.md).
 4. **Checkpoints through abm-io, beside ROOT's backup.** The runtime glue (saving the agents, rebuilding them
    on restore, resolving identifiers, finding diffusion grids again, the scheduler's hook) and the restore test
    of `cell_division` are written here, in the fork. Accepted when a run interrupted and resumed ends exactly

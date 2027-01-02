@@ -11,7 +11,7 @@ State: 2 January 2027.
 
 | Workflow | Runs for | Machines | What it checks |
 | --- | --- | --- | --- |
-| Conda CI | Pull requests to `master` and `release/**`; pushes to them; by hand; daily on macOS 26 | Ubuntu 24.04, macOS 15 (Apple Silicon); macOS 26 daily on `master` and on each release branch, or by hand | The recommended installation: every dependency from conda-forge, nothing downloaded during the build. The whole unit test suite; a project built outside the source tree; an installed copy, its unit tests, and `cell_division` run from it with and without the ParaView export. On macOS every step runs with the runner's active SDK, and the ParaView tests and that export run once more from the installation, last. Before that, the unit tests again with `-Dabmio=ON`, in the same build folder, against abm-io built from its tag |
+| Conda CI | Pull requests to `master` and `release/**`; pushes to them; by hand; daily on macOS 26 | Ubuntu 24.04, macOS 15 (Apple Silicon); macOS 26 daily on `master` and on each release branch, or by hand | The recommended installation: every dependency from conda-forge, nothing downloaded during the build. The whole unit test suite; a project built outside the source tree; an installed copy, its unit tests, and `cell_division` run from it with and without the ParaView export. On macOS every step runs with the runner's active SDK, and the ParaView tests and that export run once more from the installation, last. Before that, the unit tests again with `-Dabmio=ON`, in the same build folder, against abm-io built at a fixed commit; and the classes of every demo described to abm-io and compiled (`test/abmio-demos.sh`), not run |
 | Ubuntu CI | Pull requests to `master` and `release/**`; pushes to them | Ubuntu 24.04, 26.04 | Upstream's installation, with the bundled ROOT and ParaView: build with ParaView, benchmarks and libgit2; the whole unit test suite |
 | Ubuntu System CI | Pull requests to `master` and `release/**` | Ubuntu 24.04, 26.04 | Upstream's installation again: a project made with `biodynamo new`; the unit tests under valgrind (24.04 only); every demo; the system tests in `test/system`; the notebooks (24.04 only) |
 | macOS System CI | By hand only (choose macOS 15, 26 or both) | macOS 15, 26 (Apple Silicon) | What the Ubuntu System CI runs, minus valgrind and the notebooks, with every dependency from conda-forge as in the Conda CI: a project made with `biodynamo new`; every demo; the system tests in `test/system`; `makefile_project`. Each item runs on its own and the run's summary lists them all, with the time each took and any module file ROOT wrote into the environment. `sbml_integration` and `cell_division_gpu` are listed as not run (SBML is off; no GPU). About 23 minutes per machine. First runs 49122015642 and 49126141506 (13 December 2026) and 49129733561 (14 December): every item passed on both, with SDK 15.5 and 26.5 active and no 14 SDK used, and ROOT wrote no module file |
@@ -152,6 +152,13 @@ platform under test; it has to move before GitHub retires 22.04 runners in sprin
 | Benchmarks | Built, never run | Timings on shared runners mean little | A dedicated machine is available |
 
 ## Explained
+
+- **Two demos are not described to abm-io** (patch 0085, 2 January 2027). `binding_cells`: each T cell holds a ROOT histogram
+  (`TH2I`) as part of its state, which abm-io has no form for; leaving it out would lose it from a checkpoint in
+  silence, so the demo stays a known failure until the histogram is replaced (step 2). `sbml_integration`: needs libRoadRunner,
+  which the environment does not have. Corrected on the way, with no change of results: `binding_cells` had two
+  `const` members in a behavior, now constants of the class; two headers of `epidemiology` did not include what they
+  use.
 
 - **HDF5 is pinned to its build without MPI** (patch 0084). Found on 2 January 2027, on Linux, while adding abm-io:
   conda-forge has HDF5 2.3.1 without MPI and with Open MPI, both satisfied `environment.yml`, and the solver took one in an

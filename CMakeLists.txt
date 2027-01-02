@@ -201,7 +201,7 @@ option(valgrind  "Enable valgrind tests and make build compatible with valgrind 
 option(rpath     "Link libraries with built-in RPATH (run-time search path)." OFF)
 option(real_t    "Define data type for real numbers. Currently supported: float, double" double)
 option(boost     "Enable Boost-based behaviors (e.g. RegulatoryNetwork)." ON)
-option(abmio     "Use an installed abm-io (so far in the unit tests only)." OFF)
+option(abmio     "Use an installed abm-io: describe agents and behaviors to it." OFF)
 option(BDM_ANY_PYTHON "Accept any Python >= 3.9 (needed when ROOT does not come from the pinned prebuilt bundle)" OFF)
 
 if(APPLE)
@@ -971,7 +971,7 @@ if (test)
     file(GLOB ABMIO_TEST_SOURCES ${CMAKE_SOURCE_DIR}/test/unit/abmio/*.cc)
     add_library(abmio-unit-tests OBJECT ${ABMIO_TEST_SOURCES})
     set_target_properties(abmio-unit-tests PROPERTIES POSITION_INDEPENDENT_CODE ON)
-    target_link_libraries(abmio-unit-tests abmio::abmio)
+    bdm_abmio_descriptions(abmio-unit-tests BIODYNAMO_INCLUDE_DIR ${CMAKE_SOURCE_DIR}/src)
     add_dependencies(abmio-unit-tests gtest)
     set(ABMIO_TEST_OBJECTS $<TARGET_OBJECTS:abmio-unit-tests>)
     # Through an interface library: LINK_ONLY has no effect on the target that

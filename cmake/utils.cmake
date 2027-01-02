@@ -533,6 +533,7 @@ function(install_inside_build)
             ${CMAKE_BINARY_DIR}/version/bdm_version.py
             ${CMAKE_SOURCE_DIR}/util/makefile-build/bdm-code-generation
             ${CMAKE_SOURCE_DIR}/cmake/bdm-dictionary
+            ${CMAKE_SOURCE_DIR}/cmake/bdm-abmio-check
             )
 
     # Copy some cmake files

@@ -43,6 +43,69 @@ function(get_implicit_dependencies RET_VAR)
   set(${RET_VAR} ${CMD_RESULT} PARENT_SCOPE)
 endfunction(get_implicit_dependencies)
 
+# function bdm_abmio_descriptions( TARGET
+#                                  BIODYNAMO_INCLUDE_DIR dir
+#                                  HEADERS header1 header2 ...)
+# Describes BioDynaMo's agent and behavior classes, and those of a model, to
+# abm-io: abm-io's generator, abm-gen, writes abmio_descriptions.h, which the
+# sources of TARGET can include. A second generated file makes the compiler
+# check that every agent class can be written and read; it is never run.
+# Call it after TARGET has its include directories and definitions.
+# \param TARGET library or executable that gets the descriptions
+# \param BIODYNAMO_INCLUDE_DIR the directory that contains core/agent/cell.h
+# \param HEADERS the model's headers; those without an agent or a behavior are
+#        left out. Each must compile on its own, because abm-gen reads it alone.
+function(bdm_abmio_descriptions TARGET)
+  cmake_parse_arguments(ARG "" "BIODYNAMO_INCLUDE_DIR" "HEADERS" ${ARGN} )
+
+  set(MODEL_HEADERS)
+  foreach(header ${ARG_HEADERS})
+    get_filename_component(header ${header} ABSOLUTE)
+    file(STRINGS ${header} found REGEX "BDM_(AGENT|BEHAVIOR)_HEADER" LIMIT_COUNT 1)
+    if(found)
+      list(APPEND MODEL_HEADERS ${header})
+    endif()
+  endforeach()
+
+  # abm-gen parses with libclang, which cannot read the intrinsics of GCC's own
+  # headers: it needs the include directories of a Clang of libclang's major
+  # version. Where GCC builds BioDynaMo, such a Clang is only asked for them.
+  if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+    set(BDM_ABMIO_CLANG ${CMAKE_CXX_COMPILER})
+  else()
+    find_program(BDM_ABMIO_CLANG clang++)
+    if(NOT BDM_ABMIO_CLANG)
+      message(FATAL_ERROR "abm-gen needs Clang beside ${CMAKE_CXX_COMPILER_ID}: clang++ was not found. "
+                          "Install clangxx and python-clang of one major version. See INSTALL.md.")
+    endif()
+  endif()
+  # Only those directories, none that libclang would add by itself.
+  set(GEN_FLAGS -nostdinc)
+  if(APPLE AND CMAKE_OSX_SYSROOT)
+    list(APPEND GEN_FLAGS "-isystem${CMAKE_OSX_SYSROOT}/usr/include")
+  endif()
+
+  target_link_libraries(${TARGET} abmio::abmio)
+  abmio_biodynamo_descriptions(${TARGET}
+    BIODYNAMO_INCLUDE_DIR ${ARG_BIODYNAMO_INCLUDE_DIR}
+    HEADERS ${MODEL_HEADERS}
+    CXX ${BDM_ABMIO_CLANG}
+    FLAGS ${GEN_FLAGS}
+    OUTPUT_VARIABLE DESCRIPTIONS)
+
+  if(BDM_OUT_OF_SOURCE)
+    set(CHECK_SCRIPT "$ENV{BDMSYS}/bin/bdm-abmio-check")
+  else()
+    set(CHECK_SCRIPT "${PROJECT_SOURCE_DIR}/cmake/bdm-abmio-check")
+  endif()
+  get_filename_component(CHECK_FILE ${DESCRIPTIONS} DIRECTORY)
+  set(CHECK_FILE ${CHECK_FILE}/abmio_check.cc)
+  add_custom_command(OUTPUT ${CHECK_FILE}
+                     COMMAND ${Python3_EXECUTABLE} ${CHECK_SCRIPT} ${DESCRIPTIONS} ${CHECK_FILE}
+                     DEPENDS ${DESCRIPTIONS} ${CHECK_SCRIPT})
+  target_sources(${TARGET} PRIVATE ${CHECK_FILE})
+endfunction(bdm_abmio_descriptions)
+
 # function bdm_add_executable( TARGET
 #                              SOURCES source1 source2 ...
 #                              HEADERS header1 header2 ...
@@ -91,6 +154,14 @@ function(bdm_add_executable TARGET)
   else()
     add_executable(${TARGET} ${ARG_SOURCES})
     target_link_libraries(${TARGET} ${ARG_LIBRARIES})
+  endif()
+
+  # Models only: BioDynaMo's own tests and benchmarks hold many classes that
+  # are not meant to be saved.
+  if(abmio AND BDM_OUT_OF_SOURCE)
+    bdm_abmio_descriptions(${TARGET}
+                           BIODYNAMO_INCLUDE_DIR $ENV{BDMSYS}/include
+                           HEADERS ${ARG_HEADERS})
   endif()
 endfunction(bdm_add_executable)
 

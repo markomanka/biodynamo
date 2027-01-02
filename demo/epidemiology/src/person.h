@@ -4,11 +4,12 @@
 // All Rights Reserved.
 //
 // -----------------------------------------------------------------------------
+// Modified in the BioDynaMo skunkworks fork by markomanka, 2026
 
 #ifndef PERSON_H_
 #define PERSON_H_
 
-#include "core/agent/cell.h"
+#include "core/agent/spherical_agent.h"
 
 namespace bdm {
 

@@ -1,0 +1,87 @@
+#!/usr/bin/env python3
+# -----------------------------------------------------------------------------
+#
+# Copyright (C) 2021 CERN & University of Surrey for the benefit of the
+# BioDynaMo collaboration. All Rights Reserved.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+#
+# See the LICENSE file distributed with this work for details.
+# See the NOTICE file distributed with this work for additional information
+# regarding copyright ownership.
+#
+# -----------------------------------------------------------------------------
+#
+# This file: Copyright (C) 2026 markomanka. Written for the BioDynaMo
+# skunkworks fork (https://github.com/markomanka/biodynamo) and licensed under
+# the Apache License, Version 2.0. The header above is kept because
+# BioDynaMo's repository checks require it on every source file.
+"""Writes a C++ file that makes the compiler check abm-gen's descriptions.
+
+usage: bdm-abmio-check <abmio_descriptions.h> <output.cc>
+
+A description is a set of templates, so a member that abm-io cannot save goes
+unnoticed until a table of its class is written or read. The output does both,
+in a function that is never called, for every described class that derives from
+bdm::Agent; each table holds the list of all described behaviours, so they are
+checked too.
+"""
+import re
+import sys
+
+
+def agent_classes(text):
+    """The described classes that derive from bdm::Agent, in their order."""
+    bases = {}
+    blocks = re.split(r"^struct TypeTraits<", text, flags=re.M)[1:]
+    for block in blocks:
+        name = re.match(r"(.+)> \{$", block, flags=re.M).group(1)
+        base = re.search(r"^\s*using Base = (.+);$", block, flags=re.M)
+        bases[name] = base.group(1) if base else "void"
+    if "bdm::Agent" not in bases:
+        sys.exit("bdm-abmio-check: no description of bdm::Agent")
+
+    def is_agent(name):
+        while name in bases:
+            name = bases[name]
+            if name == "bdm::Agent":
+                return True
+        return False
+
+    return [name for name in bases if is_agent(name)]
+
+
+def main():
+    if len(sys.argv) != 3:
+        sys.exit(__doc__)
+    with open(sys.argv[1], encoding="utf-8") as f:
+        classes = agent_classes(f.read())
+    lines = [
+        "// Written by bdm-abmio-check; do not edit.",
+        '#include "abmio/checkpoint.h"',
+        '#include "abmio_descriptions.h"',
+        "",
+        "namespace {",
+        "",
+        "template <class T>",
+        "void WriteAndRead(abmio::CheckpointWriter& w,"
+        " abmio::CheckpointReader& r) {",
+        "  T* objects = nullptr;",
+        "  auto at = [&objects](uint64_t i) -> T& { return objects[i]; };",
+        '  w.WriteTable<T>("agents", 0, at, nullptr);',
+        '  r.ReadTable<T>("agents", 0, at, nullptr);',
+        "}",
+        "",
+        "// Never called: compiling it is the check.",
+        "[[maybe_unused]] void Check(abmio::CheckpointWriter& w,",
+        "                            abmio::CheckpointReader& r) {",
+    ]
+    lines += [f"  WriteAndRead<{name}>(w, r);" for name in classes]
+    lines += ["}", "", "}  // namespace", ""]
+    with open(sys.argv[2], "w", encoding="utf-8") as f:
+        f.write("\n".join(lines))
+
+
+if __name__ == "__main__":
+    main()

@@ -11,6 +11,8 @@
 // regarding copyright ownership.
 //
 // -----------------------------------------------------------------------------
+// Modified in the BioDynaMo skunkworks fork by markomanka, 2026
+
 #ifndef CONSTANT_DISPLACEMENT_MODULE_H_
 #define CONSTANT_DISPLACEMENT_MODULE_H_
 
@@ -80,8 +82,8 @@ struct ConstantDisplace : public Behavior {
   }
 
  private:
-  const real_t dt_ = 1;  // TODO: should be parameterized
-  const real_t eps_ = 5;
+  static constexpr real_t dt_ = 1;  // TODO: should be parameterized
+  static constexpr real_t eps_ = 5;
   bool reached_goal_ = false;
   real_t velocity_;
   Real3 goal_position_;
