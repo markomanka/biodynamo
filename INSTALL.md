@@ -60,12 +60,15 @@ To update the environment after `environment.yml` changes: `conda env update -f 
 ### With abm-io
 
 [abm-io](https://github.com/markomanka/abm-io) will replace ROOT's input and output (step 3 of
-[SKUNKWORKS.md](SKUNKWORKS.md)). So far only unit tests use it, so **there is nothing in it yet for simulations**:
-checkpoints still go through ROOT. BioDynaMo neither downloads nor builds it. Install it first, in the same
-environment, then name its prefix:
+[SKUNKWORKS.md](SKUNKWORKS.md)). So far BioDynaMo only describes its agents and behaviors, and those of a model, to
+abm-io, so **there is nothing in it yet for simulations**: checkpoints still go through ROOT. BioDynaMo neither
+downloads nor builds it. Install it first, in the same environment, with the Clang its generator needs, then
+name its prefix:
 
 ```bash
-git clone --branch v0.5.1 https://github.com/markomanka/abm-io.git ../abm-io
+conda install -c conda-forge clangxx=18 python-clang=18
+git clone https://github.com/markomanka/abm-io.git ../abm-io
+git -C ../abm-io checkout d24168eb27c373e438361f1b1173e6d63afe713e
 cmake -G Ninja -S ../abm-io -B ../abm-io/build -DCMAKE_BUILD_TYPE=Release \
   -DABMIO_BUILD_TESTS=OFF -DABMIO_BUILD_BENCHMARKS=OFF -DCMAKE_INSTALL_PREFIX=$PWD/../abm-io/install
 cmake --build ../abm-io/build --parallel && cmake --install ../abm-io/build
@@ -73,8 +76,15 @@ cmake -B build -Dabmio=ON -DCMAKE_PREFIX_PATH=$PWD/../abm-io/install
 cmake --build build --parallel
 ```
 
-Only versions 0.5.x from 0.5.1 are accepted, because before its 1.0 each minor version of abm-io may change its
-file format and its interface.
+Use that commit, the one the Conda CI tests: the released 0.5.1 has a declaration that GCC refuses, and before its 1.0
+abm-io may change its file format and its interface. GCC still compiles everything on Linux; Clang is only asked for
+its include directories. Keep both Clang packages at one major version, and on macOS at that of the
+environment's compiler.
+
+A model built on such a BioDynaMo is described too, by `bdm_add_executable`, and the compiler checks that each
+of its agents and behaviors can be saved. This adds about 40 seconds to a build. Each header with an agent or a behavior
+must include what it uses, because it is read alone. A member abm-io cannot save, such as a ROOT histogram or a `const`
+member, stops the build; `-Dabmio=OFF` in the model leaves the description out.
 
 ## Known issues
 

@@ -49,6 +49,7 @@ SET(jemalloc_default @jemalloc@)
 SET(test_default @test@)
 SET(real_t @real_t@)
 SET(boost_default @boost@)
+SET(abmio_default @abmio@)
 
 # Options. Turn on with 'cmake -Dmyvarname=ON'.
 option(cuda      "Enable CUDA code generation for GPU acceleration" @cuda@)
@@ -61,6 +62,7 @@ option(tcmalloc  "Use tcmalloc." @tcmalloc@)
 option(jemalloc  "Use jemalloc." @jemalloc@)
 option(test      "Build all tests for your simulation." @test@)
 option(boost     "Enable Boost-based behaviors (e.g. RegulatoryNetwork)." @boost@)
+option(abmio     "Describe this model's agents and behaviors to abm-io." @abmio@)
 
 
 if (cuda AND NOT cuda_default)
@@ -86,6 +88,10 @@ endif()
 if (vtune AND NOT vtune_default)
     MESSAGE(FATAL_ERROR "One of the option which you provided (-Dvtune=${vtune}) is not compatible with \
 BioDynaMo. BioDynaMo was built by setting -Dvtune to ${vtune_default}. Please change -Dvtune to -Dvtune=${vtune_default}.")
+endif()
+if (abmio AND NOT abmio_default)
+    MESSAGE(FATAL_ERROR "One of the option which you provided (-Dabmio=${abmio}) is not compatible with \
+BioDynaMo. BioDynaMo was built by setting -Dabmio to ${abmio_default}. Please change -Dabmio to -Dabmio=${abmio_default}.")
 endif()
 string(TOLOWER "${tcmalloc}" tcmalloc_lower )
 string(TOLOWER "${tcmalloc_default}" tcmalloc_default_lower )
@@ -194,6 +200,12 @@ if(boost)
     message(WARNING "Boost not found. Boost-based behaviors (e.g. RegulatoryNetwork) will be disabled.")
     set(boost OFF)
   endif()
+endif()
+
+# The abm-io BioDynaMo was built with, unless CMake finds the same minor
+# version elsewhere first.
+if(abmio)
+  find_package(abmio @BDM_ABMIO_VERSION@ CONFIG REQUIRED HINTS "@abmio_DIR@")
 endif()
 
 find_package(Git)

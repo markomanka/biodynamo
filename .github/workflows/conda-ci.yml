@@ -182,21 +182,19 @@ jobs:
           ls output/*/Cell-*.pvtu)
 
     # abm-io, which will replace ROOT's input and output (SKUNKWORKS.md, step
-    # 3), from its released tag into a prefix of its own. This is the only place
-    # that downloads it: BioDynaMo's build finds it installed. The commit is
-    # checked too, because a tag can be moved.
+    # 3), at a fixed commit, into a prefix of its own. This is the only place
+    # that downloads it: BioDynaMo's build finds it installed. Its generator,
+    # abm-gen, needs Clang and Clang's Python package, of one major version:
+    # 18, the version of the Clang that macOS builds with here. They are added
+    # only now, so that the steps above run in the users' environment.
     - name: Build and install abm-io
       env:
-        ABMIO_TAG: v0.5.1
-        ABMIO_COMMIT: d47b9bdc890c61e511c048369e1c08e78b0c3766
+        ABMIO_COMMIT: d24168eb27c373e438361f1b1173e6d63afe713e
       run: |
-        git -c advice.detachedHead=false clone -q --depth 1 --branch "$ABMIO_TAG" \
-          https://github.com/markomanka/abm-io "$RUNNER_TEMP/abmio-src"
-        commit=$(git -C "$RUNNER_TEMP/abmio-src" rev-parse HEAD)
-        if [ "$commit" != "$ABMIO_COMMIT" ]; then
-          echo "::error::abm-io's tag $ABMIO_TAG is at $commit, not at $ABMIO_COMMIT"
-          exit 1
-        fi
+        micromamba install -y -n biodynamo -c conda-forge clangxx=18 python-clang=18
+        git init -q "$RUNNER_TEMP/abmio-src"
+        git -C "$RUNNER_TEMP/abmio-src" fetch -q --depth 1 https://github.com/markomanka/abm-io "$ABMIO_COMMIT"
+        git -C "$RUNNER_TEMP/abmio-src" -c advice.detachedHead=false checkout -q FETCH_HEAD
         cmake -G Ninja -S "$RUNNER_TEMP/abmio-src" -B "$RUNNER_TEMP/abmio-build" \
           -DCMAKE_BUILD_TYPE=Release \
           -DABMIO_BUILD_TESTS=OFF \
@@ -206,8 +204,8 @@ jobs:
         cmake --install "$RUNNER_TEMP/abmio-build"
 
     # Everything above ran with the option off, as users build. Here the same
-    # build folder is configured again with it on: only abm-io's tests are
-    # compiled and the unit tests linked again. On Linux without a network, as
+    # build folder is configured again with it on: only what uses abm-io is
+    # compiled, and the unit tests are linked again. On Linux without a network, as
     # above.
     - name: Unit tests with abm-io
       env:
@@ -229,6 +227,16 @@ jobs:
           exit 1
         fi
         ninja run-unit-tests
+
+    # abm-gen's description of BioDynaMo's classes must be the text that
+    # abm-io checked by hand, and the classes of every demo must compile with
+    # it. The demos are not run here.
+    - name: Describe BioDynaMo and the demos to abm-io
+      run: |
+        diff -u "$RUNNER_TEMP/abmio-src/tests/generator/biodynamo/expected.txt" \
+          build/abmio/abmio-unit-tests/abmio_descriptions.h
+        . build/bin/thisbdm.sh
+        test/abmio-demos.sh "$RUNNER_TEMP/abmio-demos"
 
     # The test steps above point ROOT's interpreter at the runner's macOS 14
     # SDK. Current Macs have no such SDK, so run the ParaView tests once more,

@@ -4,11 +4,13 @@
 // All Rights Reserved.
 //
 // -----------------------------------------------------------------------------
+// Modified in the BioDynaMo skunkworks fork by markomanka, 2026
 
 #ifndef SIM_PARAM_H_
 #define SIM_PARAM_H_
 
 #include <TStyle.h>
+#include "core/analysis/style.h"
 #include "core/param/param_group.h"
 
 namespace bdm {
